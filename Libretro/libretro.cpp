@@ -2779,6 +2779,9 @@ void libretro_probe_inputs(const char* tag)
 			auto consoleIf = _emu->GetConsole();
 			_console = consoleIf;
 
+			// Loading may initialize console-specific settings after the pre-load option pass.
+			update_settings();
+
 			ConsoleType type = _console->GetConsoleType();
 			switch(type) {
 				case ConsoleType::Snes: {
