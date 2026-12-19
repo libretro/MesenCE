@@ -366,10 +366,23 @@ static constexpr const char* MesenRandomizeMapperPowerOnState = "mesen_randomize
 static constexpr const char* MesenRandomizeCpuPpuAlignment = "mesen_randomize_cpu_ppu_alignment";
 static constexpr const char* MesenOverclock = "mesen_overclock";
 static constexpr const char* MesenOverclockType = "mesen_overclock_type";
+//NES keeps the original keys so existing settings still apply
 static constexpr const char* MesenOverscanLeft = "mesen_overscan_left";
 static constexpr const char* MesenOverscanRight = "mesen_overscan_right";
 static constexpr const char* MesenOverscanTop = "mesen_overscan_up";
 static constexpr const char* MesenOverscanBottom = "mesen_overscan_down";
+static constexpr const char* MesenSnesOverscanLeft = "mesen_snes_overscan_left";
+static constexpr const char* MesenSnesOverscanRight = "mesen_snes_overscan_right";
+static constexpr const char* MesenSnesOverscanTop = "mesen_snes_overscan_up";
+static constexpr const char* MesenSnesOverscanBottom = "mesen_snes_overscan_down";
+static constexpr const char* MesenPceOverscanLeft = "mesen_pce_overscan_left";
+static constexpr const char* MesenPceOverscanRight = "mesen_pce_overscan_right";
+static constexpr const char* MesenPceOverscanTop = "mesen_pce_overscan_up";
+static constexpr const char* MesenPceOverscanBottom = "mesen_pce_overscan_down";
+static constexpr const char* MesenSmsOverscanLeft = "mesen_sms_overscan_left";
+static constexpr const char* MesenSmsOverscanRight = "mesen_sms_overscan_right";
+static constexpr const char* MesenSmsOverscanTop = "mesen_sms_overscan_up";
+static constexpr const char* MesenSmsOverscanBottom = "mesen_sms_overscan_down";
 //static constexpr const char* MesenAspectRatio = "mesen_aspect_ratio";
 static constexpr const char* MesenRegion = "mesen_region";
 static constexpr const char* MesenRamState = "mesen_ramstate";
@@ -515,8 +528,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Snes) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) || matches(MesenSnesColorCorrection) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSnesOverscanLeft) ||
+				matches(MesenSnesOverscanRight) || matches(MesenSnesOverscanTop) || matches(MesenSnesOverscanBottom) || matches(MesenSnesColorCorrection) ||
 				matches(MesenGameboyModel) ||
 				matches(MesenSnesHighResBlendMode) || matches(MesenSnesDeinterlaceMode) || matches(MesenSnesHideBgLayer1) ||
 				matches(MesenSnesHideBgLayer2) || matches(MesenSnesHideBgLayer3) || matches(MesenSnesHideBgLayer4) ||
@@ -540,8 +553,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::PcEngine) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenPceOverscanLeft) ||
+				matches(MesenPceOverscanRight) || matches(MesenPceOverscanTop) || matches(MesenPceOverscanBottom) ||
 				matches(MesenPceConsoleType) || matches(MesenPceCdRomType) ||
 				matches(MesenPceDisableSprites) || matches(MesenPceDisableSpritesVdc2) || matches(MesenPceDisableBackground) ||
 				matches(MesenPceDisableBackgroundVdc2) || matches(MesenPceRemoveSpriteLimit) ||
@@ -550,8 +563,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Sms) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSmsOverscanLeft) ||
+				matches(MesenSmsOverscanRight) || matches(MesenSmsOverscanTop) || matches(MesenSmsOverscanBottom) ||
 				matches(MesenSmsUseSgPalette) || matches(MesenSmsGameGearBlendFrames) ||
 				matches(MesenSmsDisableSprites) || matches(MesenSmsDisableBackground) || matches(MesenSmsRemoveSpriteLimit) ||
 				matches(MesenSmsFmAudio);
@@ -578,6 +591,9 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			MesenAllowInvalidInput, MesenRandomizeMapperPowerOnState, MesenRandomizeCpuPpuAlignment,
 			MesenPalette, MesenNtscFilter, MesenOverscanLeft, MesenOverscanRight,
 			MesenOverscanTop, MesenOverscanBottom, MesenEnablePalBorders,
+			MesenSnesOverscanLeft, MesenSnesOverscanRight, MesenSnesOverscanTop, MesenSnesOverscanBottom,
+			MesenPceOverscanLeft, MesenPceOverscanRight, MesenPceOverscanTop, MesenPceOverscanBottom,
+			MesenSmsOverscanLeft, MesenSmsOverscanRight, MesenSmsOverscanTop, MesenSmsOverscanBottom,
 			MesenFakeStereo, MesenMuteTriangleUltrasonic, MesenReduceDmcPopping,
 			MesenSwapDutyCycle, MesenDisableNoiseModeFlag, MesenAudioSampleRate,
 			MesenControllerTurboSpeed, MesenSpritesEnabled, MesenBackgroundEnabled,
@@ -781,18 +797,33 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenNtscFilter, "Video - NTSC Filter", "NTSC Filter", "NTSC video filter", NULL, "video",
 				{{ "Disabled", "Disabled" }, { "Composite (Blargg)", "Composite (Blargg)" }, /*{ "S-Video (Blargg)", "S-Video (Blargg)" }, { "RGB (Blargg)", "RGB (Blargg)" }, { "Monochrome (Blargg)", "Monochrome (Blargg)" }, { "Bisqwit 2x", "Bisqwit 2x" }, { "Bisqwit 4x", "Bisqwit 4x" }, { "Bisqwit 8x", "Bisqwit 8x" },*/ { NULL, NULL }},
 				"Disabled" },
-			{ MesenOverscanLeft, "Video - Overscan Left", "Overscan Left", "Crop pixels from the left edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanRight, "Video - Overscan Right", "Overscan Right", "Crop pixels from the right edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanTop, "Video - Overscan Top", "Overscan Top", "Crop pixels from the top edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanBottom, "Video - Overscan Bottom", "Overscan Bottom", "Crop pixels from the bottom edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
+			//SNES and SMS defaults match standalone Mesen
+#define MESEN_OVERSCAN_VALUES { \
+	{ "None", "None" }, { "1px", "1px" }, { "2px", "2px" }, { "3px", "3px" }, { "4px", "4px" }, { "5px", "5px" }, \
+	{ "6px", "6px" }, { "7px", "7px" }, { "8px", "8px" }, { "9px", "9px" }, { "10px", "10px" }, { "11px", "11px" }, \
+	{ "12px", "12px" }, { "13px", "13px" }, { "14px", "14px" }, { "15px", "15px" }, { "16px", "16px" }, { "17px", "17px" }, \
+	{ "18px", "18px" }, { "19px", "19px" }, { "20px", "20px" }, { "21px", "21px" }, { "22px", "22px" }, { "23px", "23px" }, \
+	{ "24px", "24px" }, { NULL, NULL } }
+#define MESEN_OVERSCAN_OPTION(key, system, edge, desc, defaultValue) \
+	{ key, "Video - " system " Overscan " edge, system " Overscan " edge, desc, NULL, "video", MESEN_OVERSCAN_VALUES, defaultValue }
+			MESEN_OVERSCAN_OPTION(MesenOverscanLeft, "NES", "Left", "Crop pixels from the left edge of the NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanRight, "NES", "Right", "Crop pixels from the right edge of the NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanTop, "NES", "Top", "Crop lines from the top of the 240-line NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanBottom, "NES", "Bottom", "Crop lines from the bottom of the 240-line NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanLeft, "SNES", "Left", "Crop pixels from the left edge of the SNES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanRight, "SNES", "Right", "Crop pixels from the right edge of the SNES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanTop, "SNES", "Top", "Crop lines from the top of the 239-line SNES frame. 7 top + 8 bottom leaves exactly the 224 visible lines.", "7px"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanBottom, "SNES", "Bottom", "Crop lines from the bottom of the 239-line SNES frame. 7 top + 8 bottom leaves exactly the 224 visible lines.", "8px"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanLeft, "PCE", "Left", "Crop pixels from the left edge of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanRight, "PCE", "Right", "Crop pixels from the right edge of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanTop, "PCE", "Top", "Crop lines from the top of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanBottom, "PCE", "Bottom", "Crop lines from the bottom of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanLeft, "SMS", "Left", "Crop pixels from the left edge of the Master System picture (Game Gear always shows its 160x144 screen)", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanRight, "SMS", "Right", "Crop pixels from the right edge of the Master System picture (Game Gear always shows its 160x144 screen)", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanTop, "SMS", "Top", "Crop lines from the top of the 240-line Master System frame. 24 top + 24 bottom leaves the usual 192 lines.", "24px"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanBottom, "SMS", "Bottom", "Crop lines from the bottom of the 240-line Master System frame. 24 top + 24 bottom leaves the usual 192 lines.", "24px"),
+#undef MESEN_OVERSCAN_OPTION
+#undef MESEN_OVERSCAN_VALUES
 /*			{ MesenAspectRatio, "Video - Aspect Ratio", "Aspect Ratio", "Display aspect ratio", NULL, "video",
 				{{ "Auto", "Auto" }, { "No Stretching", "No Stretching" }, { "NTSC", "NTSC" }, { "PAL", "PAL" }, { "4:3", "4:3" }, { "4:3 (Preserved)", "4:3 (Preserved)" }, { "16:9", "16:9" }, { "16:9 (Preserved)", "16:9 (Preserved)" }, { NULL, NULL }},
 				"Auto" },
@@ -1229,18 +1260,22 @@ void libretro_probe_inputs(const char* tag)
 	{
 		retro_variable var = {};
 		if(readVariable(key, var)) {
-			string value = string(var.value);
-			if(value == "4px") {
-				return 4;
-			} else if(value == "8px") {
-				return 8;
-			} else if(value == "12px") {
-				return 12;
-			} else if(value == "16px") {
-				return 16;
+			int value = atoi(var.value);
+			if(value > 0 && value <= 64) {
+				return (uint8_t)value;
 			}
 		}
 		return 0;
+	}
+
+	OverscanDimensions readOverscan(const char* left, const char* right, const char* top, const char* bottom)
+	{
+		OverscanDimensions overscan = {};
+		overscan.Left = readOverscanValue(left);
+		overscan.Right = readOverscanValue(right);
+		overscan.Top = readOverscanValue(top);
+		overscan.Bottom = readOverscanValue(bottom);
+		return overscan;
 	}
 
 	void set_flag(const char* flagName, uint64_t flagValue)
@@ -1664,33 +1699,16 @@ void libretro_probe_inputs(const char* tag)
 			}*/
 		}
 		// Overscan
-		OverscanDimensions overscanDimensions = {
-			readOverscanValue(MesenOverscanLeft),
-			readOverscanValue(MesenOverscanRight),
-			readOverscanValue(MesenOverscanTop),
-			readOverscanValue(MesenOverscanBottom)
-		};
-		switch(_emu->GetConsoleType()) {
-			case ConsoleType::Nes:
-				nesCfg.NtscOverscan = overscanDimensions;
-				nesCfg.PalOverscan = overscanDimensions;
-				break;
-			case ConsoleType::Snes:
-				snesCfg.Overscan = overscanDimensions;
-				break;
-			case ConsoleType::PcEngine:
-				pceCfg.Overscan = overscanDimensions;
-				break;
-			case ConsoleType::Sms:
-				smsCfg.NtscOverscan = overscanDimensions;
-				smsCfg.PalOverscan = overscanDimensions;
-				smsCfg.GameGearOverscan = overscanDimensions;
-				break;
-			case ConsoleType::Gameboy:
-			case ConsoleType::Gba:
-			case ConsoleType::Ws:
-				break;
-		}
+		OverscanDimensions nesOverscan = readOverscan(MesenOverscanLeft, MesenOverscanRight, MesenOverscanTop, MesenOverscanBottom);
+		nesCfg.NtscOverscan = nesOverscan;
+		nesCfg.PalOverscan = nesOverscan;
+		snesCfg.Overscan = readOverscan(MesenSnesOverscanLeft, MesenSnesOverscanRight, MesenSnesOverscanTop, MesenSnesOverscanBottom);
+		pceCfg.Overscan = readOverscan(MesenPceOverscanLeft, MesenPceOverscanRight, MesenPceOverscanTop, MesenPceOverscanBottom);
+		OverscanDimensions smsOverscan = readOverscan(MesenSmsOverscanLeft, MesenSmsOverscanRight, MesenSmsOverscanTop, MesenSmsOverscanBottom);
+		smsCfg.NtscOverscan = smsOverscan;
+		smsCfg.PalOverscan = smsOverscan;
+		// Game Gear LCD: the 160x144 window in the middle of the 256x240 frame
+		smsCfg.GameGearOverscan = { 48, 48, 48, 48 };
 
 /*
 		// Aspect Ratio
