@@ -895,9 +895,9 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenDisableNoiseModeFlag, "Audio - Disable Noise Mode Flag", "Disable Noise Mode", "Disable Noise channel mode flag", NULL, "audio",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
-			{ MesenAudioSampleRate, "Audio - Sample Rate", "Sample Rate", "Audio output sample rate", NULL, "audio",
-				{{ "48000", "48000 Hz" }, { "96000", "96000 Hz" }, { "11025", "11025 Hz" }, { "22050", "22050 Hz" }, { "44100", "44100 Hz" }, { NULL, NULL }},
-				"44100" },
+			{ MesenAudioSampleRate, "Audio - Sample Rate", "Sample Rate", "Audio output sample rate. Auto uses the frontend's output rate.", NULL, "audio",
+				{{ "auto", "Auto" }, { "48000", "48000 Hz" }, { "96000", "96000 Hz" }, { "11025", "11025 Hz" }, { "22050", "22050 Hz" }, { "44100", "44100 Hz" }, { NULL, NULL }},
+				"auto" },
 
 			// SNES options
 			{ MesenSnesColorCorrection, "Video - SNES Color Correction", "Color Correction", "Select SNES color correction mode", NULL, "video",
@@ -1811,10 +1811,19 @@ void libretro_probe_inputs(const char* tag)
 		// Audio Sample Rate
 		audioCfg.SampleRate = _audioSampleRate;
 		if(readVariable(MesenAudioSampleRate, var)) {
+			bool isAuto = string(var.value) == "auto";
 			int requestedRate = atoi(var.value);
+			if(isAuto) {
+				unsigned targetRate = 0;
+				env_cb(RETRO_ENVIRONMENT_GET_TARGET_SAMPLE_RATE, &targetRate);
+				requestedRate = (int)targetRate;
+			}
 			if(requestedRate == 11025 || requestedRate == 22050 || requestedRate == 44100 ||
 				requestedRate == 48000 || requestedRate == 96000) {
 				audioCfg.SampleRate = requestedRate;
+			} else if(isAuto) {
+				//Frontend gave no rate, or one not listed above
+				audioCfg.SampleRate = 48000;
 			}
 
 			if(_audioSampleRate != (int32_t)audioCfg.SampleRate) {
