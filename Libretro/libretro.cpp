@@ -2799,12 +2799,6 @@ void libretro_probe_inputs(const char* tag)
 
 			ConsoleType type = _console->GetConsoleType();
 			switch(type) {
-				case ConsoleType::Snes: {
-					SnesConfig cfg = _emu->GetSettings()->GetSnesConfig();
-					cfg.HighResBlendMode = SnesHighResBlendMode::None;
-					_emu->GetSettings()->SetSnesConfig(cfg);
-					break;
-				}
 				case ConsoleType::PcEngine: {
 					// Initialize PCE config with default palette (RGB333)
 					// PCE uses a 9-bit color space (RGB333 - 3 bits each for R, G, B)
