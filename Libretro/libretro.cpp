@@ -2420,19 +2420,22 @@ void libretro_probe_inputs(const char* tag)
 
 		ConsoleType consoleType = _emu->GetConsole()->GetConsoleType();
 
+		auto isSnesPad = [](unsigned device) { return device == DEVICE_GAMEPAD || device == DEVICE_SNESGAMEPAD; };
+		auto isGameboyPad = [](unsigned device) { return device == DEVICE_GAMEPAD || device == DEVICE_GAMEBOYGAMEPAD; };
+
 		// Map port 0/1 controller types based on the system
 		switch(consoleType) {
 			case ConsoleType::Snes: {
 				SnesConfig snesCfg = _emu->GetSettings()->GetSnesConfig();
 				// Always set controller types based on frontend selection or default to gamepad
-				snesCfg.Port1.Type = (_inputDevices[0] == DEVICE_GAMEPAD) ? ControllerType::SnesController : ControllerType::None;
-				snesCfg.Port2.Type = (_inputDevices[1] == DEVICE_GAMEPAD) ? ControllerType::SnesController : ControllerType::None;
+				snesCfg.Port1.Type = isSnesPad(_inputDevices[0]) ? ControllerType::SnesController : ControllerType::None;
+				snesCfg.Port2.Type = isSnesPad(_inputDevices[1]) ? ControllerType::SnesController : ControllerType::None;
 				_emu->GetSettings()->SetSnesConfig(snesCfg);
 				break;
 			}
 			case ConsoleType::Gameboy: {
 				GameboyConfig gbCfg = _emu->GetSettings()->GetGameboyConfig();
-				gbCfg.Controller.Type = (_inputDevices[0] == DEVICE_GAMEPAD) ? ControllerType::GameboyController : ControllerType::None;
+				gbCfg.Controller.Type = isGameboyPad(_inputDevices[0]) ? ControllerType::GameboyController : ControllerType::None;
 				_emu->GetSettings()->SetGameboyConfig(gbCfg);
 				break;
 			}
