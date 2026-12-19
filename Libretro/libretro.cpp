@@ -50,6 +50,7 @@
 #include "../Core/Shared/Interfaces/IAudioDevice.h"
 #include "../Utilities/FolderUtilities.h"
 #include "../Utilities/HexUtilities.h"
+#include "../Utilities/StringUtilities.h"
 #include "../Utilities/VirtualFile.h"
 #include "VfsFile.h"
 #include "../Utilities/UTF8Util.h"
@@ -95,6 +96,7 @@ static std::unique_ptr<Emulator> _emu;
 static std::shared_ptr<IConsole> _console;
 static std::unique_ptr<BaseVideoFilter> _videoFilter;
 static std::vector<uint32_t> _videoFrameBuffer;
+static std::vector<CheatCode> _cheats;
 
 static ConsoleMemoryInfo GetLibretroSaveRam()
 {
@@ -2164,103 +2166,57 @@ void libretro_probe_inputs(const char* tag)
 		}
 	}
 
+	static vector<CheatType> GetCheatTypes()
+	{
+		switch(_emu->GetConsoleType()) {
+			case ConsoleType::Nes: return { CheatType::NesGameGenie, CheatType::NesProActionRocky, CheatType::NesCustom };
+			case ConsoleType::Snes: return { CheatType::SnesGameGenie, CheatType::SnesProActionReplay };
+			case ConsoleType::Gameboy: return { CheatType::GbGameGenie, CheatType::GbGameShark };
+			case ConsoleType::PcEngine: return { CheatType::PceAddress, CheatType::PceRaw };
+			case ConsoleType::Sms: return { CheatType::SmsGameGenie, CheatType::SmsProActionReplay };
+			default: return {};
+		}
+	}
+
 	RETRO_API void retro_cheat_reset()
 	{
-		if(_emu) {
-			// Cheat manager API moved; no-op for now.
+		_cheats.clear();
+		if(_emu && _emu->GetConsole()) {
+			_emu->GetCheatManager()->SetCheats(_cheats);
 		}
 	}
 
 	RETRO_API void retro_cheat_set(unsigned index, bool enabled, const char *codeStr)
 	{
-		static const string validGgLetters = "APZLGITYEOXUKSVN";
-		static const string validParLetters = "0123456789ABCDEF";
-		int chl = 0;
+		if(!enabled || !codeStr || !_emu || !_emu->GetConsole()) {
+			return;
+		}
 
-		string code = codeStr;
-		std::transform(code.begin(), code.end(), code.begin(), ::toupper);
+		string codes = codeStr;
+		std::transform(codes.begin(), codes.end(), codes.begin(), ::toupper);
 
-		if(code[4] == ':') {
-			for(;;) {
-				string address = code.substr((0 + chl), 4);
-				string value = code.substr((5 + chl), 2);
-				// Cheat API moved — ignore for now
-				if(code[(7 + chl)] != '+') {
-					return;
+		for(string code : StringUtilities::Split(codes, '+')) {
+			//Old format for compare codes was AAAA?CC:VV
+			if(code.size() == 10 && code[4] == '?' && code[7] == ':') {
+				code = code.substr(0, 4) + ":" + code.substr(8, 2) + ":" + code.substr(5, 2);
+			}
+			if(code.empty() || code.size() >= sizeof(CheatCode::Code)) {
+				continue;
+			}
+
+			for(CheatType type : GetCheatTypes()) {
+				CheatCode cheat = {};
+				cheat.Type = type;
+				strcpy(cheat.Code, code.c_str());
+				InternalCheatCode converted;
+				if(_emu->GetCheatManager()->GetConvertedCheat(cheat, converted)) {
+					_cheats.push_back(cheat);
+					break;
 				}
-				chl = (chl + 8);
 			}
 		}
 
-		else if(code[4] == '?' && code[7] == ':') {
-			for(;;) {
-				string address = code.substr((0 + chl), 4);
-				string comparison = code.substr((5 + chl), 2);
-				string value = code.substr((8 + chl), 2);
-            // Cheat API moved; ignore custom cheat add here for now.
-				if(code[(10 + chl)] != '+') {
-					return;
-				}
-				chl = (chl + 11);
-			}
-		}
-
-		else {
-			//This is either a GG or PAR code
-			bool isValidGgCode = true;
-			bool isValidParCode = true;
-
-			for(size_t i = 0; i < 6; i++) {
-				if(validGgLetters.find(code[i]) == string::npos) {
-					isValidGgCode = false;
-				}
-			}
-			for(size_t i = 0; i < 8; i++) {
-				if(validParLetters.find(code[i]) == string::npos) {
-					isValidParCode = false;
-				}
-			}
-
-			if(isValidGgCode && code[6] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 6);
-				// Cheat API moved; ignore Game Genie add here for now.
-					if(code[(6 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 7);
-				}
-			}
-			else if(isValidGgCode && code[8] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 8);
-				// Cheat API moved; ignore Game Genie add here for now.
-					if(code[(8 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 9);
-				}
-			}
-			else if(isValidGgCode) {
-				// Cheat API moved; ignore Game Genie add here for now.
-			}
-
-			else if(isValidParCode && code[8] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 8);
-				// Cheat API moved; ignore Pro Action Rocky code add here for now.
-					if(code[(8 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 9);
-				}
-			}
-			else if(isValidParCode) {
-				// Cheat API moved; ignore Pro Action Rocky code add here for now.
-			}
-
-		}
-
+		_emu->GetCheatManager()->SetCheats(_cheats);
 	}
 
 	void update_input_descriptors()
@@ -3203,6 +3159,7 @@ void libretro_probe_inputs(const char* tag)
 			}
 		}
 		_videoFilter.reset();
+		_cheats.clear();
 		_lastOutputWidth = _lastOutputHeight = 0;
 		_lastReportedWidth = _lastReportedHeight = 0;
 		_lastReportedAspect = 0.0;
