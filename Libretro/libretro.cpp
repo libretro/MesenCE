@@ -548,7 +548,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 
 		if(consoleType == ConsoleType::Gameboy) {
 			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenGameboyModel) || matches(MesenGameboyBlendFrames) ||
-				matches(MesenGameboyAdjustColors) || matches(MesenGameboyDisableSprites) ||
+				matches(MesenGameboyAdjustColors) || matches(MesenGameboyDisableBackground) || matches(MesenGameboyDisableSprites) ||
 				matches(MesenGameboyRemoveSpriteLimit) || matches(MesenGameboyHideSgbBorders);
 		}
 
