@@ -299,11 +299,17 @@ static void logSgbDebugf(const char* fmt, ...)
 }
 
 // Geometry tracking
-static bool _geometryDirty = false;
 static VideoConfig _lastVideoConfig = {};
 static OverscanDimensions _lastOverscan = {};
-static uint32_t _lastReportedWidth = 256;
-static uint32_t _lastReportedHeight = 240;
+static uint32_t _lastOutputWidth = 0;
+static uint32_t _lastOutputHeight = 0;
+static uint32_t _lastReportedWidth = 0;
+static uint32_t _lastReportedHeight = 0;
+static double _lastReportedAspect = 0.0;
+
+// Largest filter output: PCE NTSC (1365 wide) and PCE mixed-resolution frames (968 lines)
+static constexpr uint32_t MaxOutputWidth = 1365;
+static constexpr uint32_t MaxOutputHeight = 968;
 
 // Small audio device implementation that forwards audio from the core's
 // SoundMixer to libretro's audio callback (_audioSampleBatch).
@@ -624,6 +630,42 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			retro_core_option_display display = { key, IsOptionVisibleForCurrentConsole(key) };
 			env_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &display);
 		}
+	}
+
+	// Visible size after overscan times the pixel aspect ratio standalone Mesen uses
+	static double GetDisplayAspectRatio()
+	{
+		if(!_emu || !_console) {
+			return 4.0 / 3.0;
+		}
+
+		ConsoleType type = _console->GetConsoleType();
+		uint32_t width = 256;
+		uint32_t height = 240;
+		switch(type) {
+			case ConsoleType::Gameboy: return 10.0 / 9.0;
+			case ConsoleType::Gba: return 3.0 / 2.0;
+			case ConsoleType::Ws: return 14.0 / 9.0;
+			case ConsoleType::PcEngine: return 4.0 / 3.0;
+			case ConsoleType::Snes: height = 239; break; //Overscan is in 256x239 units, even for hi-res frames
+			case ConsoleType::Nes:
+			case ConsoleType::Sms:
+			default: break;
+		}
+
+		OverscanDimensions overscan = _emu->GetSettings()->GetOverscan();
+
+		double pixelAspect;
+		if(_emu->GetRomInfo().Format == RomFormat::GameGear) {
+			pixelAspect = 6.0 / 5.0;
+		} else {
+			ConsoleRegion region = _emu->GetRegion();
+			pixelAspect = (region == ConsoleRegion::Pal || region == ConsoleRegion::Dendy) ? (11.0 / 8.0) : (8.0 / 7.0);
+		}
+
+		double visibleWidth = (double)(width - overscan.Left - overscan.Right);
+		double visibleHeight = (double)(height - overscan.Top - overscan.Bottom);
+		return visibleWidth * pixelAspect / visibleHeight;
 	}
 
 	extern "C" {
@@ -1934,7 +1976,6 @@ void libretro_probe_inputs(const char* tag)
 			(overscan.Bottom != _lastOverscan.Bottom);
 
 		if(videoFilterChanged || overscanChanged) {
-			_geometryDirty = true;
 			if(_emu && _emu->GetVideoDecoder()) {
 				_emu->GetVideoDecoder()->ForceFilterUpdate();
 			}
@@ -2062,25 +2103,22 @@ void libretro_probe_inputs(const char* tag)
 					}
 
 					_videoRefresh(_videoFrameBuffer.data(), outW, outH, outW * 4);
+					_lastOutputWidth = outW;
+					_lastOutputHeight = outH;
 				}
 			}
 		}
 
-		if(updated) {
-			// Only update geometry if something changed or if flag is set
-			if(_geometryDirty) {
+		// Size and aspect change with options, SNES hi-res and PCE resolution switches
+		if(_lastOutputWidth && _lastOutputHeight) {
+			double aspect = GetDisplayAspectRatio();
+			if(_lastOutputWidth != _lastReportedWidth || _lastOutputHeight != _lastReportedHeight || aspect != _lastReportedAspect) {
 				retro_system_av_info avInfo = {};
 				retro_get_system_av_info(&avInfo);
-				uint32_t newWidth = avInfo.geometry.base_width;
-				uint32_t newHeight = avInfo.geometry.base_height;
-				
-				// Only call SET_GEOMETRY if dimensions actually changed
-				if(newWidth != _lastReportedWidth || newHeight != _lastReportedHeight) {
-					_lastReportedWidth = newWidth;
-					_lastReportedHeight = newHeight;
-					env_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &avInfo);
-				}
-				_geometryDirty = false;
+				_lastReportedWidth = _lastOutputWidth;
+				_lastReportedHeight = _lastOutputHeight;
+				_lastReportedAspect = aspect;
+				env_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &avInfo);
 			}
 		}
 
@@ -3165,6 +3203,9 @@ void libretro_probe_inputs(const char* tag)
 			}
 		}
 		_videoFilter.reset();
+		_lastOutputWidth = _lastOutputHeight = 0;
+		_lastReportedWidth = _lastReportedHeight = 0;
+		_lastReportedAspect = 0.0;
 	}
 
 	RETRO_API unsigned retro_get_region()
@@ -3242,12 +3283,14 @@ void libretro_probe_inputs(const char* tag)
 	RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info)
 	{
 		memset(info, 0, sizeof(*info));
-		
+
 		uint32_t width = 256;
 		uint32_t height = 240;
-		
-		// Get actual filtered frame size if available
-		if(_emu && _emu->GetVideoDecoder()) {
+
+		if(_lastOutputWidth && _lastOutputHeight) {
+			width = _lastOutputWidth;
+			height = _lastOutputHeight;
+		} else if(_emu && _emu->GetVideoDecoder()) {
 			FrameInfo frameSize = _emu->GetVideoDecoder()->GetFrameInfo();
 			width = frameSize.Width;
 			height = frameSize.Height;
@@ -3275,24 +3318,9 @@ void libretro_probe_inputs(const char* tag)
 		
 		info->geometry.base_width = width;
 		info->geometry.base_height = height;
-		// TODO/FIXME: set these to something bigger when HD packs are implemented
-		info->geometry.max_width = 512;//256 * 8 * 4; // generous max (8x scale + 4x HD)
-		info->geometry.max_height = 480;//240 * 8 * 4;
-		float system_ar;
-		if(_console) {
-			ConsoleType type = _console->GetConsoleType();
-			switch(type) {
-				case ConsoleType::Nes: system_ar = 1.306; break;
-				case ConsoleType::Snes: system_ar = 64.0f / 49.0f; break;
-				case ConsoleType::Gameboy: system_ar = 10.0f / 9.0f; break;
-				case ConsoleType::Gba: system_ar = 3.0f / 2.0f; break;
-				case ConsoleType::PcEngine: system_ar = 4.0f / 3.0f; break;
-				case ConsoleType::Sms: system_ar = 4.0f / 3.0f; break;
-				case ConsoleType::Ws: system_ar = 14.0f / 9.0f; break;
-				default: system_ar = 4.0f / 3.0f; break;
-			}
-		}
-		info->geometry.aspect_ratio = system_ar;
+		info->geometry.max_width = std::max(MaxOutputWidth, width);
+		info->geometry.max_height = std::max(MaxOutputHeight, height);
+		info->geometry.aspect_ratio = (float)GetDisplayAspectRatio();
 		
 		// Get FPS from console, or use default
 		double fps = 60.0988; // NES NTSC default
