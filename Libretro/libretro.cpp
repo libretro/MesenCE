@@ -3311,6 +3311,10 @@ void libretro_probe_inputs(const char* tag)
 		if(id == RETRO_MEMORY_SAVE_RAM) {
 			return GetLibretroSaveRam().Size;
 		}
+		// Must match retro_get_memory_data, which returns the NES's 2 KB of internal RAM
+		if(id == RETRO_MEMORY_SYSTEM_RAM && retro_get_memory_data(id)) {
+			return 0x800;
+		}
 		return 0;
 	}
 }
