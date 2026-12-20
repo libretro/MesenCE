@@ -50,6 +50,7 @@
 #include "../Core/Shared/Interfaces/IAudioDevice.h"
 #include "../Utilities/FolderUtilities.h"
 #include "../Utilities/HexUtilities.h"
+#include "../Utilities/StringUtilities.h"
 #include "../Utilities/VirtualFile.h"
 #include "VfsFile.h"
 #include "../Utilities/UTF8Util.h"
@@ -95,6 +96,7 @@ static std::unique_ptr<Emulator> _emu;
 static std::shared_ptr<IConsole> _console;
 static std::unique_ptr<BaseVideoFilter> _videoFilter;
 static std::vector<uint32_t> _videoFrameBuffer;
+static std::vector<CheatCode> _cheats;
 
 static ConsoleMemoryInfo GetLibretroSaveRam()
 {
@@ -299,11 +301,17 @@ static void logSgbDebugf(const char* fmt, ...)
 }
 
 // Geometry tracking
-static bool _geometryDirty = false;
 static VideoConfig _lastVideoConfig = {};
 static OverscanDimensions _lastOverscan = {};
-static uint32_t _lastReportedWidth = 256;
-static uint32_t _lastReportedHeight = 240;
+static uint32_t _lastOutputWidth = 0;
+static uint32_t _lastOutputHeight = 0;
+static uint32_t _lastReportedWidth = 0;
+static uint32_t _lastReportedHeight = 0;
+static double _lastReportedAspect = 0.0;
+
+// Largest filter output: PCE NTSC (1365 wide) and PCE mixed-resolution frames (968 lines)
+static constexpr uint32_t MaxOutputWidth = 1365;
+static constexpr uint32_t MaxOutputHeight = 968;
 
 // Small audio device implementation that forwards audio from the core's
 // SoundMixer to libretro's audio callback (_audioSampleBatch).
@@ -366,10 +374,23 @@ static constexpr const char* MesenRandomizeMapperPowerOnState = "mesen_randomize
 static constexpr const char* MesenRandomizeCpuPpuAlignment = "mesen_randomize_cpu_ppu_alignment";
 static constexpr const char* MesenOverclock = "mesen_overclock";
 static constexpr const char* MesenOverclockType = "mesen_overclock_type";
+//NES keeps the original keys so existing settings still apply
 static constexpr const char* MesenOverscanLeft = "mesen_overscan_left";
 static constexpr const char* MesenOverscanRight = "mesen_overscan_right";
 static constexpr const char* MesenOverscanTop = "mesen_overscan_up";
 static constexpr const char* MesenOverscanBottom = "mesen_overscan_down";
+static constexpr const char* MesenSnesOverscanLeft = "mesen_snes_overscan_left";
+static constexpr const char* MesenSnesOverscanRight = "mesen_snes_overscan_right";
+static constexpr const char* MesenSnesOverscanTop = "mesen_snes_overscan_up";
+static constexpr const char* MesenSnesOverscanBottom = "mesen_snes_overscan_down";
+static constexpr const char* MesenPceOverscanLeft = "mesen_pce_overscan_left";
+static constexpr const char* MesenPceOverscanRight = "mesen_pce_overscan_right";
+static constexpr const char* MesenPceOverscanTop = "mesen_pce_overscan_up";
+static constexpr const char* MesenPceOverscanBottom = "mesen_pce_overscan_down";
+static constexpr const char* MesenSmsOverscanLeft = "mesen_sms_overscan_left";
+static constexpr const char* MesenSmsOverscanRight = "mesen_sms_overscan_right";
+static constexpr const char* MesenSmsOverscanTop = "mesen_sms_overscan_up";
+static constexpr const char* MesenSmsOverscanBottom = "mesen_sms_overscan_down";
 //static constexpr const char* MesenAspectRatio = "mesen_aspect_ratio";
 static constexpr const char* MesenRegion = "mesen_region";
 static constexpr const char* MesenRamState = "mesen_ramstate";
@@ -515,8 +536,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Snes) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) || matches(MesenSnesColorCorrection) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSnesOverscanLeft) ||
+				matches(MesenSnesOverscanRight) || matches(MesenSnesOverscanTop) || matches(MesenSnesOverscanBottom) || matches(MesenSnesColorCorrection) ||
 				matches(MesenGameboyModel) ||
 				matches(MesenSnesHighResBlendMode) || matches(MesenSnesDeinterlaceMode) || matches(MesenSnesHideBgLayer1) ||
 				matches(MesenSnesHideBgLayer2) || matches(MesenSnesHideBgLayer3) || matches(MesenSnesHideBgLayer4) ||
@@ -527,7 +548,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 
 		if(consoleType == ConsoleType::Gameboy) {
 			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenGameboyModel) || matches(MesenGameboyBlendFrames) ||
-				matches(MesenGameboyAdjustColors) || matches(MesenGameboyDisableSprites) ||
+				matches(MesenGameboyAdjustColors) || matches(MesenGameboyDisableBackground) || matches(MesenGameboyDisableSprites) ||
 				matches(MesenGameboyRemoveSpriteLimit) || matches(MesenGameboyHideSgbBorders);
 		}
 
@@ -540,8 +561,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::PcEngine) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenPceOverscanLeft) ||
+				matches(MesenPceOverscanRight) || matches(MesenPceOverscanTop) || matches(MesenPceOverscanBottom) ||
 				matches(MesenPceConsoleType) || matches(MesenPceCdRomType) ||
 				matches(MesenPceDisableSprites) || matches(MesenPceDisableSpritesVdc2) || matches(MesenPceDisableBackground) ||
 				matches(MesenPceDisableBackgroundVdc2) || matches(MesenPceRemoveSpriteLimit) ||
@@ -550,8 +571,8 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Sms) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenOverscanLeft) ||
-				matches(MesenOverscanRight) || matches(MesenOverscanTop) || matches(MesenOverscanBottom) ||
+			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSmsOverscanLeft) ||
+				matches(MesenSmsOverscanRight) || matches(MesenSmsOverscanTop) || matches(MesenSmsOverscanBottom) ||
 				matches(MesenSmsUseSgPalette) || matches(MesenSmsGameGearBlendFrames) ||
 				matches(MesenSmsDisableSprites) || matches(MesenSmsDisableBackground) || matches(MesenSmsRemoveSpriteLimit) ||
 				matches(MesenSmsFmAudio);
@@ -578,6 +599,9 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			MesenAllowInvalidInput, MesenRandomizeMapperPowerOnState, MesenRandomizeCpuPpuAlignment,
 			MesenPalette, MesenNtscFilter, MesenOverscanLeft, MesenOverscanRight,
 			MesenOverscanTop, MesenOverscanBottom, MesenEnablePalBorders,
+			MesenSnesOverscanLeft, MesenSnesOverscanRight, MesenSnesOverscanTop, MesenSnesOverscanBottom,
+			MesenPceOverscanLeft, MesenPceOverscanRight, MesenPceOverscanTop, MesenPceOverscanBottom,
+			MesenSmsOverscanLeft, MesenSmsOverscanRight, MesenSmsOverscanTop, MesenSmsOverscanBottom,
 			MesenFakeStereo, MesenMuteTriangleUltrasonic, MesenReduceDmcPopping,
 			MesenSwapDutyCycle, MesenDisableNoiseModeFlag, MesenAudioSampleRate,
 			MesenControllerTurboSpeed, MesenSpritesEnabled, MesenBackgroundEnabled,
@@ -608,6 +632,42 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			retro_core_option_display display = { key, IsOptionVisibleForCurrentConsole(key) };
 			env_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &display);
 		}
+	}
+
+	// Visible size after overscan times the pixel aspect ratio standalone Mesen uses
+	static double GetDisplayAspectRatio()
+	{
+		if(!_emu || !_console) {
+			return 4.0 / 3.0;
+		}
+
+		ConsoleType type = _console->GetConsoleType();
+		uint32_t width = 256;
+		uint32_t height = 240;
+		switch(type) {
+			case ConsoleType::Gameboy: return 10.0 / 9.0;
+			case ConsoleType::Gba: return 3.0 / 2.0;
+			case ConsoleType::Ws: return 14.0 / 9.0;
+			case ConsoleType::PcEngine: return 4.0 / 3.0;
+			case ConsoleType::Snes: height = 239; break; //Overscan is in 256x239 units, even for hi-res frames
+			case ConsoleType::Nes:
+			case ConsoleType::Sms:
+			default: break;
+		}
+
+		OverscanDimensions overscan = _emu->GetSettings()->GetOverscan();
+
+		double pixelAspect;
+		if(_emu->GetRomInfo().Format == RomFormat::GameGear) {
+			pixelAspect = 6.0 / 5.0;
+		} else {
+			ConsoleRegion region = _emu->GetRegion();
+			pixelAspect = (region == ConsoleRegion::Pal || region == ConsoleRegion::Dendy) ? (11.0 / 8.0) : (8.0 / 7.0);
+		}
+
+		double visibleWidth = (double)(width - overscan.Left - overscan.Right);
+		double visibleHeight = (double)(height - overscan.Top - overscan.Bottom);
+		return visibleWidth * pixelAspect / visibleHeight;
 	}
 
 	extern "C" {
@@ -781,18 +841,33 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenNtscFilter, "Video - NTSC Filter", "NTSC Filter", "NTSC video filter", NULL, "video",
 				{{ "Disabled", "Disabled" }, { "Composite (Blargg)", "Composite (Blargg)" }, /*{ "S-Video (Blargg)", "S-Video (Blargg)" }, { "RGB (Blargg)", "RGB (Blargg)" }, { "Monochrome (Blargg)", "Monochrome (Blargg)" }, { "Bisqwit 2x", "Bisqwit 2x" }, { "Bisqwit 4x", "Bisqwit 4x" }, { "Bisqwit 8x", "Bisqwit 8x" },*/ { NULL, NULL }},
 				"Disabled" },
-			{ MesenOverscanLeft, "Video - Overscan Left", "Overscan Left", "Crop pixels from the left edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanRight, "Video - Overscan Right", "Overscan Right", "Crop pixels from the right edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanTop, "Video - Overscan Top", "Overscan Top", "Crop pixels from the top edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
-			{ MesenOverscanBottom, "Video - Overscan Bottom", "Overscan Bottom", "Crop pixels from the bottom edge", NULL, "video",
-				{{ "None", "None" }, { "4px", "4px" }, { "8px", "8px" }, { "12px", "12px" }, { "16px", "16px" }, { NULL, NULL }},
-				"None" },
+			//SNES and SMS defaults match standalone Mesen
+#define MESEN_OVERSCAN_VALUES { \
+	{ "None", "None" }, { "1px", "1px" }, { "2px", "2px" }, { "3px", "3px" }, { "4px", "4px" }, { "5px", "5px" }, \
+	{ "6px", "6px" }, { "7px", "7px" }, { "8px", "8px" }, { "9px", "9px" }, { "10px", "10px" }, { "11px", "11px" }, \
+	{ "12px", "12px" }, { "13px", "13px" }, { "14px", "14px" }, { "15px", "15px" }, { "16px", "16px" }, { "17px", "17px" }, \
+	{ "18px", "18px" }, { "19px", "19px" }, { "20px", "20px" }, { "21px", "21px" }, { "22px", "22px" }, { "23px", "23px" }, \
+	{ "24px", "24px" }, { NULL, NULL } }
+#define MESEN_OVERSCAN_OPTION(key, system, edge, desc, defaultValue) \
+	{ key, "Video - " system " Overscan " edge, system " Overscan " edge, desc, NULL, "video", MESEN_OVERSCAN_VALUES, defaultValue }
+			MESEN_OVERSCAN_OPTION(MesenOverscanLeft, "NES", "Left", "Crop pixels from the left edge of the NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanRight, "NES", "Right", "Crop pixels from the right edge of the NES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanTop, "NES", "Top", "Crop lines from the top of the 240-line NES picture", "8px"),
+			MESEN_OVERSCAN_OPTION(MesenOverscanBottom, "NES", "Bottom", "Crop lines from the bottom of the 240-line NES picture", "8px"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanLeft, "SNES", "Left", "Crop pixels from the left edge of the SNES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanRight, "SNES", "Right", "Crop pixels from the right edge of the SNES picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanTop, "SNES", "Top", "Crop lines from the top of the 239-line SNES frame. 7 top + 8 bottom leaves exactly the 224 visible lines.", "7px"),
+			MESEN_OVERSCAN_OPTION(MesenSnesOverscanBottom, "SNES", "Bottom", "Crop lines from the bottom of the 239-line SNES frame. 7 top + 8 bottom leaves exactly the 224 visible lines.", "8px"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanLeft, "PCE", "Left", "Crop pixels from the left edge of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanRight, "PCE", "Right", "Crop pixels from the right edge of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanTop, "PCE", "Top", "Crop lines from the top of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenPceOverscanBottom, "PCE", "Bottom", "Crop lines from the bottom of the PC Engine picture", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanLeft, "SMS", "Left", "Crop pixels from the left edge of the Master System picture (Game Gear always shows its 160x144 screen)", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanRight, "SMS", "Right", "Crop pixels from the right edge of the Master System picture (Game Gear always shows its 160x144 screen)", "None"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanTop, "SMS", "Top", "Crop lines from the top of the 240-line Master System frame. 24 top + 24 bottom leaves the usual 192 lines.", "24px"),
+			MESEN_OVERSCAN_OPTION(MesenSmsOverscanBottom, "SMS", "Bottom", "Crop lines from the bottom of the 240-line Master System frame. 24 top + 24 bottom leaves the usual 192 lines.", "24px"),
+#undef MESEN_OVERSCAN_OPTION
+#undef MESEN_OVERSCAN_VALUES
 /*			{ MesenAspectRatio, "Video - Aspect Ratio", "Aspect Ratio", "Display aspect ratio", NULL, "video",
 				{{ "Auto", "Auto" }, { "No Stretching", "No Stretching" }, { "NTSC", "NTSC" }, { "PAL", "PAL" }, { "4:3", "4:3" }, { "4:3 (Preserved)", "4:3 (Preserved)" }, { "16:9", "16:9" }, { "16:9 (Preserved)", "16:9 (Preserved)" }, { NULL, NULL }},
 				"Auto" },
@@ -820,9 +895,9 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenDisableNoiseModeFlag, "Audio - Disable Noise Mode Flag", "Disable Noise Mode", "Disable Noise channel mode flag", NULL, "audio",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
-			{ MesenAudioSampleRate, "Audio - Sample Rate", "Sample Rate", "Audio output sample rate", NULL, "audio",
-				{{ "48000", "48000 Hz" }, { "96000", "96000 Hz" }, { "11025", "11025 Hz" }, { "22050", "22050 Hz" }, { "44100", "44100 Hz" }, { NULL, NULL }},
-				"44100" },
+			{ MesenAudioSampleRate, "Audio - Sample Rate", "Sample Rate", "Audio output sample rate. Auto uses the frontend's output rate.", NULL, "audio",
+				{{ "auto", "Auto" }, { "48000", "48000 Hz" }, { "96000", "96000 Hz" }, { "11025", "11025 Hz" }, { "22050", "22050 Hz" }, { "44100", "44100 Hz" }, { NULL, NULL }},
+				"auto" },
 
 			// SNES options
 			{ MesenSnesColorCorrection, "Video - SNES Color Correction", "Color Correction", "Select SNES color correction mode", NULL, "video",
@@ -1229,18 +1304,22 @@ void libretro_probe_inputs(const char* tag)
 	{
 		retro_variable var = {};
 		if(readVariable(key, var)) {
-			string value = string(var.value);
-			if(value == "4px") {
-				return 4;
-			} else if(value == "8px") {
-				return 8;
-			} else if(value == "12px") {
-				return 12;
-			} else if(value == "16px") {
-				return 16;
+			int value = atoi(var.value);
+			if(value > 0 && value <= 64) {
+				return (uint8_t)value;
 			}
 		}
 		return 0;
+	}
+
+	OverscanDimensions readOverscan(const char* left, const char* right, const char* top, const char* bottom)
+	{
+		OverscanDimensions overscan = {};
+		overscan.Left = readOverscanValue(left);
+		overscan.Right = readOverscanValue(right);
+		overscan.Top = readOverscanValue(top);
+		overscan.Bottom = readOverscanValue(bottom);
+		return overscan;
 	}
 
 	void set_flag(const char* flagName, uint64_t flagValue)
@@ -1664,33 +1743,16 @@ void libretro_probe_inputs(const char* tag)
 			}*/
 		}
 		// Overscan
-		OverscanDimensions overscanDimensions = {
-			readOverscanValue(MesenOverscanLeft),
-			readOverscanValue(MesenOverscanRight),
-			readOverscanValue(MesenOverscanTop),
-			readOverscanValue(MesenOverscanBottom)
-		};
-		switch(_emu->GetConsoleType()) {
-			case ConsoleType::Nes:
-				nesCfg.NtscOverscan = overscanDimensions;
-				nesCfg.PalOverscan = overscanDimensions;
-				break;
-			case ConsoleType::Snes:
-				snesCfg.Overscan = overscanDimensions;
-				break;
-			case ConsoleType::PcEngine:
-				pceCfg.Overscan = overscanDimensions;
-				break;
-			case ConsoleType::Sms:
-				smsCfg.NtscOverscan = overscanDimensions;
-				smsCfg.PalOverscan = overscanDimensions;
-				smsCfg.GameGearOverscan = overscanDimensions;
-				break;
-			case ConsoleType::Gameboy:
-			case ConsoleType::Gba:
-			case ConsoleType::Ws:
-				break;
-		}
+		OverscanDimensions nesOverscan = readOverscan(MesenOverscanLeft, MesenOverscanRight, MesenOverscanTop, MesenOverscanBottom);
+		nesCfg.NtscOverscan = nesOverscan;
+		nesCfg.PalOverscan = nesOverscan;
+		snesCfg.Overscan = readOverscan(MesenSnesOverscanLeft, MesenSnesOverscanRight, MesenSnesOverscanTop, MesenSnesOverscanBottom);
+		pceCfg.Overscan = readOverscan(MesenPceOverscanLeft, MesenPceOverscanRight, MesenPceOverscanTop, MesenPceOverscanBottom);
+		OverscanDimensions smsOverscan = readOverscan(MesenSmsOverscanLeft, MesenSmsOverscanRight, MesenSmsOverscanTop, MesenSmsOverscanBottom);
+		smsCfg.NtscOverscan = smsOverscan;
+		smsCfg.PalOverscan = smsOverscan;
+		// Game Gear LCD: the 160x144 window in the middle of the 256x240 frame
+		smsCfg.GameGearOverscan = { 48, 48, 48, 48 };
 
 /*
 		// Aspect Ratio
@@ -1749,10 +1811,19 @@ void libretro_probe_inputs(const char* tag)
 		// Audio Sample Rate
 		audioCfg.SampleRate = _audioSampleRate;
 		if(readVariable(MesenAudioSampleRate, var)) {
+			bool isAuto = string(var.value) == "auto";
 			int requestedRate = atoi(var.value);
+			if(isAuto) {
+				unsigned targetRate = 0;
+				env_cb(RETRO_ENVIRONMENT_GET_TARGET_SAMPLE_RATE, &targetRate);
+				requestedRate = (int)targetRate;
+			}
 			if(requestedRate == 11025 || requestedRate == 22050 || requestedRate == 44100 ||
 				requestedRate == 48000 || requestedRate == 96000) {
 				audioCfg.SampleRate = requestedRate;
+			} else if(isAuto) {
+				//Frontend gave no rate, or one not listed above
+				audioCfg.SampleRate = 48000;
 			}
 
 			if(_audioSampleRate != (int32_t)audioCfg.SampleRate) {
@@ -1916,7 +1987,6 @@ void libretro_probe_inputs(const char* tag)
 			(overscan.Bottom != _lastOverscan.Bottom);
 
 		if(videoFilterChanged || overscanChanged) {
-			_geometryDirty = true;
 			if(_emu && _emu->GetVideoDecoder()) {
 				_emu->GetVideoDecoder()->ForceFilterUpdate();
 			}
@@ -2044,25 +2114,22 @@ void libretro_probe_inputs(const char* tag)
 					}
 
 					_videoRefresh(_videoFrameBuffer.data(), outW, outH, outW * 4);
+					_lastOutputWidth = outW;
+					_lastOutputHeight = outH;
 				}
 			}
 		}
 
-		if(updated) {
-			// Only update geometry if something changed or if flag is set
-			if(_geometryDirty) {
+		// Size and aspect change with options, SNES hi-res and PCE resolution switches
+		if(_lastOutputWidth && _lastOutputHeight) {
+			double aspect = GetDisplayAspectRatio();
+			if(_lastOutputWidth != _lastReportedWidth || _lastOutputHeight != _lastReportedHeight || aspect != _lastReportedAspect) {
 				retro_system_av_info avInfo = {};
 				retro_get_system_av_info(&avInfo);
-				uint32_t newWidth = avInfo.geometry.base_width;
-				uint32_t newHeight = avInfo.geometry.base_height;
-				
-				// Only call SET_GEOMETRY if dimensions actually changed
-				if(newWidth != _lastReportedWidth || newHeight != _lastReportedHeight) {
-					_lastReportedWidth = newWidth;
-					_lastReportedHeight = newHeight;
-					env_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &avInfo);
-				}
-				_geometryDirty = false;
+				_lastReportedWidth = _lastOutputWidth;
+				_lastReportedHeight = _lastOutputHeight;
+				_lastReportedAspect = aspect;
+				env_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &avInfo);
 			}
 		}
 
@@ -2108,103 +2175,57 @@ void libretro_probe_inputs(const char* tag)
 		}
 	}
 
+	static vector<CheatType> GetCheatTypes()
+	{
+		switch(_emu->GetConsoleType()) {
+			case ConsoleType::Nes: return { CheatType::NesGameGenie, CheatType::NesProActionRocky, CheatType::NesCustom };
+			case ConsoleType::Snes: return { CheatType::SnesGameGenie, CheatType::SnesProActionReplay };
+			case ConsoleType::Gameboy: return { CheatType::GbGameGenie, CheatType::GbGameShark };
+			case ConsoleType::PcEngine: return { CheatType::PceAddress, CheatType::PceRaw };
+			case ConsoleType::Sms: return { CheatType::SmsGameGenie, CheatType::SmsProActionReplay };
+			default: return {};
+		}
+	}
+
 	RETRO_API void retro_cheat_reset()
 	{
-		if(_emu) {
-			// Cheat manager API moved; no-op for now.
+		_cheats.clear();
+		if(_emu && _emu->GetConsole()) {
+			_emu->GetCheatManager()->SetCheats(_cheats);
 		}
 	}
 
 	RETRO_API void retro_cheat_set(unsigned index, bool enabled, const char *codeStr)
 	{
-		static const string validGgLetters = "APZLGITYEOXUKSVN";
-		static const string validParLetters = "0123456789ABCDEF";
-		int chl = 0;
+		if(!enabled || !codeStr || !_emu || !_emu->GetConsole()) {
+			return;
+		}
 
-		string code = codeStr;
-		std::transform(code.begin(), code.end(), code.begin(), ::toupper);
+		string codes = codeStr;
+		std::transform(codes.begin(), codes.end(), codes.begin(), ::toupper);
 
-		if(code[4] == ':') {
-			for(;;) {
-				string address = code.substr((0 + chl), 4);
-				string value = code.substr((5 + chl), 2);
-				// Cheat API moved — ignore for now
-				if(code[(7 + chl)] != '+') {
-					return;
+		for(string code : StringUtilities::Split(codes, '+')) {
+			//Old format for compare codes was AAAA?CC:VV
+			if(code.size() == 10 && code[4] == '?' && code[7] == ':') {
+				code = code.substr(0, 4) + ":" + code.substr(8, 2) + ":" + code.substr(5, 2);
+			}
+			if(code.empty() || code.size() >= sizeof(CheatCode::Code)) {
+				continue;
+			}
+
+			for(CheatType type : GetCheatTypes()) {
+				CheatCode cheat = {};
+				cheat.Type = type;
+				strcpy(cheat.Code, code.c_str());
+				InternalCheatCode converted;
+				if(_emu->GetCheatManager()->GetConvertedCheat(cheat, converted)) {
+					_cheats.push_back(cheat);
+					break;
 				}
-				chl = (chl + 8);
 			}
 		}
 
-		else if(code[4] == '?' && code[7] == ':') {
-			for(;;) {
-				string address = code.substr((0 + chl), 4);
-				string comparison = code.substr((5 + chl), 2);
-				string value = code.substr((8 + chl), 2);
-            // Cheat API moved; ignore custom cheat add here for now.
-				if(code[(10 + chl)] != '+') {
-					return;
-				}
-				chl = (chl + 11);
-			}
-		}
-
-		else {
-			//This is either a GG or PAR code
-			bool isValidGgCode = true;
-			bool isValidParCode = true;
-
-			for(size_t i = 0; i < 6; i++) {
-				if(validGgLetters.find(code[i]) == string::npos) {
-					isValidGgCode = false;
-				}
-			}
-			for(size_t i = 0; i < 8; i++) {
-				if(validParLetters.find(code[i]) == string::npos) {
-					isValidParCode = false;
-				}
-			}
-
-			if(isValidGgCode && code[6] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 6);
-				// Cheat API moved; ignore Game Genie add here for now.
-					if(code[(6 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 7);
-				}
-			}
-			else if(isValidGgCode && code[8] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 8);
-				// Cheat API moved; ignore Game Genie add here for now.
-					if(code[(8 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 9);
-				}
-			}
-			else if(isValidGgCode) {
-				// Cheat API moved; ignore Game Genie add here for now.
-			}
-
-			else if(isValidParCode && code[8] == '+') {
-				for(;;) {
-					string code1 = code.substr((0 + chl), 8);
-				// Cheat API moved; ignore Pro Action Rocky code add here for now.
-					if(code[(8 + chl)] != '+') {
-						return;
-					}
-					chl = (chl + 9);
-				}
-			}
-			else if(isValidParCode) {
-				// Cheat API moved; ignore Pro Action Rocky code add here for now.
-			}
-
-		}
-
+		_emu->GetCheatManager()->SetCheats(_cheats);
 	}
 
 	void update_input_descriptors()
@@ -2408,19 +2429,22 @@ void libretro_probe_inputs(const char* tag)
 
 		ConsoleType consoleType = _emu->GetConsole()->GetConsoleType();
 
+		auto isSnesPad = [](unsigned device) { return device == DEVICE_GAMEPAD || device == DEVICE_SNESGAMEPAD; };
+		auto isGameboyPad = [](unsigned device) { return device == DEVICE_GAMEPAD || device == DEVICE_GAMEBOYGAMEPAD; };
+
 		// Map port 0/1 controller types based on the system
 		switch(consoleType) {
 			case ConsoleType::Snes: {
 				SnesConfig snesCfg = _emu->GetSettings()->GetSnesConfig();
 				// Always set controller types based on frontend selection or default to gamepad
-				snesCfg.Port1.Type = (_inputDevices[0] == DEVICE_GAMEPAD) ? ControllerType::SnesController : ControllerType::None;
-				snesCfg.Port2.Type = (_inputDevices[1] == DEVICE_GAMEPAD) ? ControllerType::SnesController : ControllerType::None;
+				snesCfg.Port1.Type = isSnesPad(_inputDevices[0]) ? ControllerType::SnesController : ControllerType::None;
+				snesCfg.Port2.Type = isSnesPad(_inputDevices[1]) ? ControllerType::SnesController : ControllerType::None;
 				_emu->GetSettings()->SetSnesConfig(snesCfg);
 				break;
 			}
 			case ConsoleType::Gameboy: {
 				GameboyConfig gbCfg = _emu->GetSettings()->GetGameboyConfig();
-				gbCfg.Controller.Type = (_inputDevices[0] == DEVICE_GAMEPAD) ? ControllerType::GameboyController : ControllerType::None;
+				gbCfg.Controller.Type = isGameboyPad(_inputDevices[0]) ? ControllerType::GameboyController : ControllerType::None;
 				_emu->GetSettings()->SetGameboyConfig(gbCfg);
 				break;
 			}
@@ -2784,12 +2808,6 @@ void libretro_probe_inputs(const char* tag)
 
 			ConsoleType type = _console->GetConsoleType();
 			switch(type) {
-				case ConsoleType::Snes: {
-					SnesConfig cfg = _emu->GetSettings()->GetSnesConfig();
-					cfg.HighResBlendMode = SnesHighResBlendMode::None;
-					_emu->GetSettings()->SetSnesConfig(cfg);
-					break;
-				}
 				case ConsoleType::PcEngine: {
 					// Initialize PCE config with default palette (RGB333)
 					// PCE uses a 9-bit color space (RGB333 - 3 bits each for R, G, B)
@@ -3147,6 +3165,10 @@ void libretro_probe_inputs(const char* tag)
 			}
 		}
 		_videoFilter.reset();
+		_cheats.clear();
+		_lastOutputWidth = _lastOutputHeight = 0;
+		_lastReportedWidth = _lastReportedHeight = 0;
+		_lastReportedAspect = 0.0;
 	}
 
 	RETRO_API unsigned retro_get_region()
@@ -3224,12 +3246,14 @@ void libretro_probe_inputs(const char* tag)
 	RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info)
 	{
 		memset(info, 0, sizeof(*info));
-		
+
 		uint32_t width = 256;
 		uint32_t height = 240;
-		
-		// Get actual filtered frame size if available
-		if(_emu && _emu->GetVideoDecoder()) {
+
+		if(_lastOutputWidth && _lastOutputHeight) {
+			width = _lastOutputWidth;
+			height = _lastOutputHeight;
+		} else if(_emu && _emu->GetVideoDecoder()) {
 			FrameInfo frameSize = _emu->GetVideoDecoder()->GetFrameInfo();
 			width = frameSize.Width;
 			height = frameSize.Height;
@@ -3257,24 +3281,9 @@ void libretro_probe_inputs(const char* tag)
 		
 		info->geometry.base_width = width;
 		info->geometry.base_height = height;
-		// TODO/FIXME: set these to something bigger when HD packs are implemented
-		info->geometry.max_width = 512;//256 * 8 * 4; // generous max (8x scale + 4x HD)
-		info->geometry.max_height = 480;//240 * 8 * 4;
-		float system_ar;
-		if(_console) {
-			ConsoleType type = _console->GetConsoleType();
-			switch(type) {
-				case ConsoleType::Nes: system_ar = 1.306; break;
-				case ConsoleType::Snes: system_ar = 64.0f / 49.0f; break;
-				case ConsoleType::Gameboy: system_ar = 10.0f / 9.0f; break;
-				case ConsoleType::Gba: system_ar = 3.0f / 2.0f; break;
-				case ConsoleType::PcEngine: system_ar = 4.0f / 3.0f; break;
-				case ConsoleType::Sms: system_ar = 4.0f / 3.0f; break;
-				case ConsoleType::Ws: system_ar = 14.0f / 9.0f; break;
-				default: system_ar = 4.0f / 3.0f; break;
-			}
-		}
-		info->geometry.aspect_ratio = system_ar;
+		info->geometry.max_width = std::max(MaxOutputWidth, width);
+		info->geometry.max_height = std::max(MaxOutputHeight, height);
+		info->geometry.aspect_ratio = (float)GetDisplayAspectRatio();
 		
 		// Get FPS from console, or use default
 		double fps = 60.0988; // NES NTSC default
@@ -3310,6 +3319,10 @@ void libretro_probe_inputs(const char* tag)
 	{
 		if(id == RETRO_MEMORY_SAVE_RAM) {
 			return GetLibretroSaveRam().Size;
+		}
+		// Must match retro_get_memory_data, which returns the NES's 2 KB of internal RAM
+		if(id == RETRO_MEMORY_SYSTEM_RAM && retro_get_memory_data(id)) {
+			return 0x800;
 		}
 		return 0;
 	}
