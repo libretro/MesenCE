@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "BiquadCascadeFilter.h"
+#include "Utilities/Serializer.h"
 
 void BiquadCascadeFilter::Init(double srcRate, double dstRate)
 {
@@ -21,4 +22,10 @@ double BiquadCascadeFilter::ProcessLeft(double in)
 double BiquadCascadeFilter::ProcessRight(double in)
 {
 	return _stage2.ProcessRight(_stage1.ProcessRight(in));
+}
+
+void BiquadCascadeFilter::Serialize(Serializer& s)
+{
+	SV(_stage1);
+	SV(_stage2);
 }

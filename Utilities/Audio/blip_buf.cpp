@@ -243,6 +243,23 @@ int blip_read_samples( blip_t* m, short out [], int count, int stereo )
 	return count;
 }
 
+static_assert((int)blip_state_samples == (int)buf_extra, "blip_state_t must hold all carried over samples");
+
+void blip_get_state( const blip_t* m, blip_state_t* out )
+{
+	out->offset     = m->offset;
+	out->integrator = m->integrator;
+	memcpy( out->samples, SAMPLES( m ) + m->avail, sizeof out->samples );
+}
+
+void blip_set_state( blip_t* m, const blip_state_t* in )
+{
+	blip_clear( m );
+	m->offset     = (fixed_t) in->offset;
+	m->integrator = in->integrator;
+	memcpy( SAMPLES( m ), in->samples, sizeof in->samples );
+}
+
 /* Things that didn't help performance on x86:
 	__attribute__((aligned(128)))
 	#define short int

@@ -1,8 +1,9 @@
 #pragma once
 #include "pch.h"
+#include "Utilities/ISerializable.h"
 
 //Low-pass biquad filter
-class BiquadFilter
+class BiquadFilter final : public ISerializable
 {
 private:
 	double _b0 = 0;
@@ -24,4 +25,6 @@ public:
 
 	double ProcessLeft(double in);
 	double ProcessRight(double in);
+
+	void Serialize(Serializer& s) override;
 };

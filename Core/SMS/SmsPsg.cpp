@@ -2,6 +2,7 @@
 #include "SMS/SmsPsg.h"
 #include "SMS/SmsFmAudio.h"
 #include "Utilities/Serializer.h"
+#include "Utilities/Audio/BlipBufferState.h"
 
 SmsPsg::SmsPsg(Emulator* emu, SmsConsole* console)
 {
@@ -204,5 +205,10 @@ void SmsPsg::Serialize(Serializer& s)
 		SV(_clockCounter);
 		SV(_prevOutputLeft);
 		SV(_prevOutputRight);
+
+		BlipBufferState leftBuffer(_leftChannel);
+		BlipBufferState rightBuffer(_rightChannel);
+		SV(leftBuffer);
+		SV(rightBuffer);
 	}
 }

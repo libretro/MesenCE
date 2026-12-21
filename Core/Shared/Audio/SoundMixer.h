@@ -12,7 +12,7 @@ class IAudioProvider;
 class CrossFeedFilter;
 class ReverbFilter;
 
-class SoundMixer
+class SoundMixer final : public ISerializable
 {
 private:
 	IAudioDevice* _audioDevice;
@@ -53,4 +53,6 @@ public:
 	void StopRecording();
 	bool IsRecording();
 	void GetLastSamples(int16_t& left, int16_t& right);
+
+	void Serialize(Serializer& s) override;
 };

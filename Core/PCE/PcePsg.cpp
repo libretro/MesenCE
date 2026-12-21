@@ -6,6 +6,7 @@
 #include "Shared/MessageManager.h"
 #include "Shared/Audio/SoundMixer.h"
 #include "Utilities/Audio/blip_buf.h"
+#include "Utilities/Audio/BlipBufferState.h"
 #include "Utilities/Serializer.h"
 
 PcePsg::PcePsg(Emulator* emu, PceConsole* console)
@@ -183,6 +184,11 @@ void PcePsg::Serialize(Serializer& s)
 		SV(_prevLeftOutput);
 		SV(_prevRightOutput);
 		SV(_clockCounter);
+
+		BlipBufferState leftBuffer(_leftChannel);
+		BlipBufferState rightBuffer(_rightChannel);
+		SV(leftBuffer);
+		SV(rightBuffer);
 	}
 
 	for(int i = 0; i < 6; i++) {

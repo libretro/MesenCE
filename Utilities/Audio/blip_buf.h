@@ -67,6 +67,19 @@ interleaving of two buffers into a stereo sample stream. Outputs 16-bit signed
 samples. Returns number of samples actually read.  */
 EXPORT int blip_read_samples( blip_t*, short out [], int count, int stereo );
 
+/** State that carries over to the next frame once all samples have been read */
+enum { blip_state_samples = 18 };
+typedef struct blip_state_t
+{
+	unsigned long long offset;
+	int integrator;
+	int samples [blip_state_samples];
+} blip_state_t;
+
+/** Gets/sets the state above. Setting it discards any unread samples. */
+void blip_get_state( const blip_t*, blip_state_t* out );
+void blip_set_state( blip_t*, const blip_state_t* in );
+
 /** Frees buffer. No effect if NULL is passed. */
 EXPORT void blip_delete( blip_t* );
 

@@ -5,6 +5,7 @@
 #include "Shared/Audio/SoundResampler.h"
 #include "Shared/Video/VideoRenderer.h"
 #include "Utilities/Audio/HermiteResampler.h"
+#include "Utilities/Serializer.h"
 
 SoundResampler::SoundResampler(Emulator* emu)
 {
@@ -98,4 +99,9 @@ uint32_t SoundResampler::Resample(int16_t* inSamples, uint32_t sampleCount, uint
 {
 	UpdateTargetSampleRate(sourceRate, sampleRate);
 	return _resampler.Resample<false>(inSamples, sampleCount, outSamples, maxOutCount);
+}
+
+void SoundResampler::Serialize(Serializer& s)
+{
+	SV(_resampler);
 }

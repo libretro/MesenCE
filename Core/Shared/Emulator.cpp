@@ -984,6 +984,9 @@ void Emulator::Serialize(ostream& out, bool includeSettings, int compressionLeve
 		SV(_settings);
 	}
 	s.Stream(_console, "");
+
+	//Must be done after the console, which can send its pending audio to the mixer
+	SV(_soundMixer);
 	s.SaveTo(out, compressionLevel);
 }
 
@@ -1031,6 +1034,7 @@ DeserializeResult Emulator::Deserialize(istream& in, uint32_t fileFormatVersion,
 	}
 
 	s.Stream(_console, "");
+	SV(_soundMixer);
 	if(s.HasError()) {
 		return DeserializeResult::SpecificError;
 	}
