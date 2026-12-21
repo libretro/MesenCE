@@ -7,6 +7,7 @@
 #include "Shared/Audio/SoundMixer.h"
 #include "Shared/Utilities/AvMergeUtilities.h"
 #include "Utilities/Serializer.h"
+#include "Utilities/Audio/BlipBufferState.h"
 
 GbApu::GbApu()
 {
@@ -535,6 +536,11 @@ void GbApu::Serialize(Serializer& s)
 	SV(_square2);
 	SV(_wave);
 	SV(_noise);
+
+	BlipBufferState leftBuffer(_leftChannel);
+	BlipBufferState rightBuffer(_rightChannel);
+	SV(leftBuffer);
+	SV(rightBuffer);
 }
 
 template void GbApu::ProcessLengthEnableFlag<uint8_t>(uint8_t value, uint8_t& length, bool& lengthEnabled, bool& enabled);

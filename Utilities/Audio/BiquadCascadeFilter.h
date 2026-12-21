@@ -4,7 +4,7 @@
 
 //Low-pass 4th order butterworth filter implemented by running the
 //signal through 2 biquad filters with different Q values
-class BiquadCascadeFilter
+class BiquadCascadeFilter final : public ISerializable
 {
 private:
 	BiquadFilter _stage1;
@@ -16,4 +16,6 @@ public:
 
 	double ProcessLeft(double in);
 	double ProcessRight(double in);
+
+	void Serialize(Serializer& s) override;
 };

@@ -9,6 +9,7 @@
 #include "Shared/Utilities/AvMergeUtilities.h"
 #include "Utilities/Serializer.h"
 #include "Utilities/Audio/blip_buf.h"
+#include "Utilities/Audio/BlipBufferState.h"
 
 NesSoundMixer::NesSoundMixer(NesConsole* console)
 {
@@ -43,6 +44,11 @@ void NesSoundMixer::Serialize(Serializer& s)
 	SVArray(_currentOutput, MaxChannelCount);
 	SV(_previousOutputLeft);
 	SV(_previousOutputRight);
+
+	BlipBufferState leftBuffer(_blipBufLeft);
+	BlipBufferState rightBuffer(_blipBufRight);
+	SV(leftBuffer);
+	SV(rightBuffer);
 }
 
 void NesSoundMixer::Reset()

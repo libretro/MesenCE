@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "BiquadFilter.h"
+#include "Utilities/Serializer.h"
 #include <cmath>
 
 void BiquadFilter::Init(double srcRate, double dstRate, double q)
@@ -52,4 +53,12 @@ void BiquadFilter::Reset()
 	_d1Left = 0;
 	_d0Right = 0;
 	_d1Right = 0;
+}
+
+void BiquadFilter::Serialize(Serializer& s)
+{
+	SV(_d0Left);
+	SV(_d1Left);
+	SV(_d0Right);
+	SV(_d1Right);
 }

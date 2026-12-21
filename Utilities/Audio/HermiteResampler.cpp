@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "HermiteResampler.h"
+#include "Utilities/Serializer.h"
 
 //Adapted from http://paulbourke.net/miscellaneous/interpolation/
 //Original author: Paul Bourke ("Any source code found here may be freely used provided credits are given to the author.")
@@ -128,6 +129,14 @@ uint32_t HermiteResampler::Resample(int16_t* in, uint32_t inSampleCount, int16_t
 	}
 
 	return outPos / 2;
+}
+
+void HermiteResampler::Serialize(Serializer& s)
+{
+	SVArray(_prevLeft, 4);
+	SVArray(_prevRight, 4);
+	SV(_fraction);
+	SV(_lowpassFilter);
 }
 
 template uint32_t HermiteResampler::Resample<true>(int16_t* in, uint32_t inSampleCount, int16_t* out, size_t maxOutSampleCount, bool fillToMax);

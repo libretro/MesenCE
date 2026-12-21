@@ -11,6 +11,7 @@
 #include "Utilities/Audio/Equalizer.h"
 #include "Utilities/Audio/ReverbFilter.h"
 #include "Utilities/Audio/CrossFeedFilter.h"
+#include "Utilities/Serializer.h"
 
 SoundMixer::SoundMixer(Emulator* emu)
 {
@@ -202,4 +203,9 @@ void SoundMixer::GetLastSamples(int16_t& left, int16_t& right)
 {
 	left = _leftSample;
 	right = _rightSample;
+}
+
+void SoundMixer::Serialize(Serializer& s)
+{
+	SV(_resampler);
 }

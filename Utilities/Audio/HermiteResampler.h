@@ -1,8 +1,9 @@
 #pragma once
 #include "pch.h"
 #include "BiquadCascadeFilter.h"
+#include "Utilities/ISerializable.h"
 
-class HermiteResampler
+class HermiteResampler final : public ISerializable
 {
 private:
 	double _prevLeft[4] = {};
@@ -33,4 +34,6 @@ public:
 
 	template<bool addMode>
 	uint32_t Resample(int16_t* in, uint32_t inSampleCount, int16_t* out, size_t maxOutSampleCount, bool fillToMax = false);
+
+	void Serialize(Serializer& s) override;
 };

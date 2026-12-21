@@ -4,7 +4,7 @@
 
 class Emulator;
 
-class SoundResampler
+class SoundResampler final : public ISerializable
 {
 private:
 	Emulator* _emu;
@@ -27,4 +27,6 @@ public:
 	uint32_t GetTargetRate();
 
 	uint32_t Resample(int16_t* inSamples, uint32_t sampleCount, uint32_t sourceRate, uint32_t sampleRate, int16_t* outSamples, uint32_t maxOutCount);
+
+	void Serialize(Serializer& s) override;
 };
