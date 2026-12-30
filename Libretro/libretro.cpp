@@ -399,7 +399,6 @@ static constexpr const char* MesenRamState = "mesen_ramstate";
 static constexpr const char* MesenSortSavesBySystem = "mesen_sort_saves_by_system";
 static constexpr const char* MesenControllerTurboSpeed = "mesen_controllerturbospeed";
 static constexpr const char* MesenFdsAutoSelectDisk = "mesen_fdsautoinsertdisk";
-static constexpr const char* MesenFdsFastForwardLoad = "mesen_fdsfastforwardload";
 // static constexpr const char* MesenHdPacks = "mesen_hdpacks";
 // static constexpr const char* MesenScreenRotation = "mesen_screenrotation";
 static constexpr const char* MesenFakeStereo = "mesen_fake_stereo";
@@ -425,7 +424,6 @@ static constexpr const char* MesenGbaHideBgLayer1 = "mesen_gba_hide_bg_layer_1";
 static constexpr const char* MesenGbaHideBgLayer2 = "mesen_gba_hide_bg_layer_2";
 static constexpr const char* MesenGbaHideBgLayer3 = "mesen_gba_hide_bg_layer_3";
 static constexpr const char* MesenGbaHideBgLayer4 = "mesen_gba_hide_bg_layer_4";
-static constexpr const char* MesenGbaDisableFrameSkipping = "mesen_gba_disable_frame_skipping";
 static constexpr const char* MesenGbaSaveType = "mesen_gba_save_type";
 static constexpr const char* MesenGbaRtcType = "mesen_gba_rtc_type";
 static constexpr const char* MesenPceConsoleType = "mesen_pce_console_type";
@@ -435,7 +433,6 @@ static constexpr const char* MesenPceDisableSpritesVdc2 = "mesen_pce_disable_spr
 static constexpr const char* MesenPceDisableBackground = "mesen_pce_disable_background";
 static constexpr const char* MesenPceDisableBackgroundVdc2 = "mesen_pce_disable_background_vdc2";
 static constexpr const char* MesenPceRemoveSpriteLimit = "mesen_pce_remove_sprite_limit";
-static constexpr const char* MesenPceDisableFrameSkipping = "mesen_pce_disable_frame_skipping";
 static constexpr const char* MesenPceForceFixedResolution = "mesen_pce_force_fixed_resolution";
 static constexpr const char* MesenPceUseHuc6280Audio = "mesen_pce_use_huc6280_audio";
 static constexpr const char* MesenSmsUseSgPalette = "mesen_sms_use_sg_palette";
@@ -454,11 +451,9 @@ static constexpr const char* MesenSnesHideBgLayer4 = "mesen_snes_hide_bg_layer_4
 static constexpr const char* MesenSnesHideSprites = "mesen_snes_hide_sprites";
 static constexpr const char* MesenSnesRemoveSpriteLimit = "mesen_snes_remove_sprite_limit";
 static constexpr const char* MesenSnesForceFixedResolution = "mesen_snes_force_fixed_resolution";
-static constexpr const char* MesenSnesDisableFrameSkipping = "mesen_snes_disable_frame_skipping";
 static constexpr const char* MesenSnesEnableStrictBoardMappings = "mesen_snes_enable_strict_board_mappings";
 static constexpr const char* MesenSnesRandomizePowerOnState = "mesen_snes_randomize_power_on_state";
 static constexpr const char* MesenWsModel = "mesen_ws_model";
-static constexpr const char* MesenWsAutoRotate = "mesen_ws_auto_rotate";
 static constexpr const char* MesenWsBlendFrames = "mesen_ws_blend_frames";
 static constexpr const char* MesenWsLcdAdjustColors = "mesen_ws_lcd_adjust_colors";
 static constexpr const char* MesenWsLcdShowIcons = "mesen_ws_lcd_show_icons";
@@ -527,7 +522,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 
 		if(consoleType == ConsoleType::Nes) {
 			return matches(MesenRegion) || matches(MesenRamState) || matches(MesenOverclock) || matches(MesenOverclockType) ||
-				matches(MesenFdsAutoSelectDisk) || matches(MesenFdsFastForwardLoad) || matches(MesenAllowInvalidInput) ||
+				matches(MesenFdsAutoSelectDisk) || matches(MesenAllowInvalidInput) ||
 				matches(MesenRandomizeMapperPowerOnState) || matches(MesenRandomizeCpuPpuAlignment) || matches(MesenPalette) ||
 				matches(MesenNtscFilter) || matches(MesenOverscanLeft) || matches(MesenOverscanRight) ||
 				matches(MesenOverscanTop) || matches(MesenOverscanBottom) || matches(MesenEnablePalBorders) || matches(MesenFakeStereo) ||
@@ -538,42 +533,42 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Snes) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSnesOverscanLeft) ||
+			return matches(MesenAudioSampleRate) || matches(MesenSnesOverscanLeft) ||
 				matches(MesenSnesOverscanRight) || matches(MesenSnesOverscanTop) || matches(MesenSnesOverscanBottom) || matches(MesenSnesColorCorrection) ||
-				matches(MesenGameboyModel) || matches(MesenSnesOverclock) || matches(MesenSnesOverclockType) ||
+				matches(MesenGameboyModel) || matches(MesenGameboyHideSgbBorders) || matches(MesenSnesOverclock) || matches(MesenSnesOverclockType) ||
 				matches(MesenSnesHighResBlendMode) || matches(MesenSnesDeinterlaceMode) || matches(MesenSnesHideBgLayer1) ||
 				matches(MesenSnesHideBgLayer2) || matches(MesenSnesHideBgLayer3) || matches(MesenSnesHideBgLayer4) ||
 				matches(MesenSnesHideSprites) || matches(MesenSnesRemoveSpriteLimit) ||
-				matches(MesenSnesForceFixedResolution) || matches(MesenSnesDisableFrameSkipping) ||
+				matches(MesenSnesForceFixedResolution) ||
 				matches(MesenSnesEnableStrictBoardMappings) || matches(MesenSnesRandomizePowerOnState);
 		}
 
 		if(consoleType == ConsoleType::Gameboy) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenGameboyModel) || matches(MesenGameboyBlendFrames) ||
+			return matches(MesenAudioSampleRate) || matches(MesenGameboyModel) || matches(MesenGameboyBlendFrames) ||
 				matches(MesenGameboyAdjustColors) || matches(MesenGameboyDisableBackground) || matches(MesenGameboyDisableSprites) ||
-				matches(MesenGameboyRemoveSpriteLimit) || matches(MesenGameboyHideSgbBorders);
+				matches(MesenGameboyRemoveSpriteLimit);
 		}
 
 		if(consoleType == ConsoleType::Gba) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenGbaSkipBootScreen) || matches(MesenGbaBlendFrames) ||
+			return matches(MesenAudioSampleRate) || matches(MesenGbaSkipBootScreen) || matches(MesenGbaBlendFrames) ||
 				matches(MesenGbaAdjustColors) || matches(MesenGbaDisableSprites) || matches(MesenGbaDisableBackground) ||
 				matches(MesenGbaHideBgLayer1) || matches(MesenGbaHideBgLayer2) || matches(MesenGbaHideBgLayer3) ||
-				matches(MesenGbaHideBgLayer4) || matches(MesenGbaDisableFrameSkipping) || matches(MesenGbaSaveType) ||
+				matches(MesenGbaHideBgLayer4) || matches(MesenGbaSaveType) ||
 				matches(MesenGbaRtcType);
 		}
 
 		if(consoleType == ConsoleType::PcEngine) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenPceOverscanLeft) ||
+			return matches(MesenAudioSampleRate) || matches(MesenPceOverscanLeft) ||
 				matches(MesenPceOverscanRight) || matches(MesenPceOverscanTop) || matches(MesenPceOverscanBottom) ||
 				matches(MesenPceConsoleType) || matches(MesenPceCdRomType) ||
 				matches(MesenPceDisableSprites) || matches(MesenPceDisableSpritesVdc2) || matches(MesenPceDisableBackground) ||
 				matches(MesenPceDisableBackgroundVdc2) || matches(MesenPceRemoveSpriteLimit) ||
-				matches(MesenPceDisableFrameSkipping) || matches(MesenPceForceFixedResolution) ||
+				matches(MesenPceForceFixedResolution) ||
 				matches(MesenPceUseHuc6280Audio);
 		}
 
 		if(consoleType == ConsoleType::Sms) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSmsOverscanLeft) ||
+			return matches(MesenAudioSampleRate) || matches(MesenSmsOverscanLeft) ||
 				matches(MesenSmsOverscanRight) || matches(MesenSmsOverscanTop) || matches(MesenSmsOverscanBottom) ||
 				matches(MesenSmsUseSgPalette) || matches(MesenSmsGameGearBlendFrames) ||
 				matches(MesenSmsDisableSprites) || matches(MesenSmsDisableBackground) || matches(MesenSmsRemoveSpriteLimit) ||
@@ -581,9 +576,54 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		}
 
 		if(consoleType == ConsoleType::Ws) {
-			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenWsModel) || matches(MesenWsAutoRotate) ||
+			return matches(MesenAudioSampleRate) || matches(MesenWsModel) ||
 				matches(MesenWsBlendFrames) || matches(MesenWsLcdAdjustColors) || matches(MesenWsLcdShowIcons) ||
 				matches(MesenWsAudioMode) || matches(MesenWsDisableSprites);
+		}
+
+		return true;
+	}
+
+	// Some options only apply to part of a console's games
+	static bool IsOptionUsedByCurrentGame(const char* key)
+	{
+		if(!_emu || !_emu->GetConsole()) {
+			return true;
+		}
+
+		RomFormat format = _emu->GetRomInfo().Format;
+		auto matches = [key](const char* option) {
+			return std::strcmp(key, option) == 0;
+		};
+
+		if(matches(MesenFdsAutoSelectDisk)) {
+			return format == RomFormat::Fds;
+		}
+
+		// On SNES, this format is a Super Game Boy game
+		if(matches(MesenGameboyModel) || matches(MesenGameboyHideSgbBorders)) {
+			return format == RomFormat::Gb;
+		}
+		if(matches(MesenSnesOverclock) || matches(MesenSnesOverclockType)) {
+			return format != RomFormat::Gb;
+		}
+
+		if(matches(MesenPceCdRomType)) {
+			return format == RomFormat::PceCdRom;
+		}
+		if(matches(MesenPceDisableSpritesVdc2) || matches(MesenPceDisableBackgroundVdc2)) {
+			auto pce = std::dynamic_pointer_cast<PceConsole>(_emu->GetConsole());
+			return pce && pce->IsSuperGrafx();
+		}
+
+		if(matches(MesenSmsUseSgPalette)) {
+			return format == RomFormat::Sg;
+		}
+		if(matches(MesenSmsGameGearBlendFrames)) {
+			return format == RomFormat::GameGear;
+		}
+		if(matches(MesenSmsOverscanLeft) || matches(MesenSmsOverscanRight) || matches(MesenSmsOverscanTop) || matches(MesenSmsOverscanBottom)) {
+			return format != RomFormat::GameGear;
 		}
 
 		return true;
@@ -598,7 +638,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		static const char* keys[] = {
 			MesenRegion, MesenRamState, MesenSortSavesBySystem, MesenOverclock, MesenOverclockType,
 			MesenSnesOverclock, MesenSnesOverclockType,
-			MesenFdsAutoSelectDisk, MesenFdsFastForwardLoad,
+			MesenFdsAutoSelectDisk,
 			MesenAllowInvalidInput, MesenRandomizeMapperPowerOnState, MesenRandomizeCpuPpuAlignment,
 			MesenPalette, MesenNtscFilter, MesenOverscanLeft, MesenOverscanRight,
 			MesenOverscanTop, MesenOverscanBottom, MesenEnablePalBorders,
@@ -612,7 +652,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			MesenSnesColorCorrection, MesenSnesHighResBlendMode, MesenSnesDeinterlaceMode,
 			MesenSnesHideBgLayer1, MesenSnesHideBgLayer2, MesenSnesHideBgLayer3,
 			MesenSnesHideBgLayer4, MesenSnesHideSprites, MesenSnesRemoveSpriteLimit,
-			MesenSnesForceFixedResolution, MesenSnesDisableFrameSkipping,
+			MesenSnesForceFixedResolution,
 			MesenSnesEnableStrictBoardMappings, MesenSnesRandomizePowerOnState,
 			MesenGameboyModel, MesenGameboyBlendFrames, MesenGameboyAdjustColors,
 			MesenGameboyDisableBackground, MesenGameboyDisableSprites, MesenGameboyRemoveSpriteLimit,
@@ -620,19 +660,19 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			MesenGbaSkipBootScreen, MesenGbaBlendFrames, MesenGbaAdjustColors,
 			MesenGbaDisableSprites, MesenGbaDisableBackground, MesenGbaHideBgLayer1,
 			MesenGbaHideBgLayer2, MesenGbaHideBgLayer3, MesenGbaHideBgLayer4,
-			MesenGbaDisableFrameSkipping, MesenGbaSaveType, MesenGbaRtcType,
+			MesenGbaSaveType, MesenGbaRtcType,
 			MesenPceConsoleType, MesenPceCdRomType, MesenPceDisableSprites,
 			MesenPceDisableSpritesVdc2, MesenPceDisableBackground, MesenPceDisableBackgroundVdc2,
-			MesenPceRemoveSpriteLimit, MesenPceDisableFrameSkipping, MesenPceForceFixedResolution,
+			MesenPceRemoveSpriteLimit, MesenPceForceFixedResolution,
 			MesenPceUseHuc6280Audio,
 			MesenSmsUseSgPalette, MesenSmsGameGearBlendFrames, MesenSmsDisableSprites,
 			MesenSmsDisableBackground, MesenSmsRemoveSpriteLimit, MesenSmsFmAudio,
-			MesenWsModel, MesenWsAutoRotate, MesenWsBlendFrames, MesenWsLcdAdjustColors,
+			MesenWsModel, MesenWsBlendFrames, MesenWsLcdAdjustColors,
 			MesenWsLcdShowIcons, MesenWsAudioMode, MesenWsDisableSprites
 		};
 
 		for(const char* key : keys) {
-			retro_core_option_display display = { key, IsOptionVisibleForCurrentConsole(key) };
+			retro_core_option_display display = { key, IsOptionVisibleForCurrentConsole(key) && IsOptionUsedByCurrentGame(key) };
 			env_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &display);
 		}
 	}
@@ -798,7 +838,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ "video", "Video", "Video settings (palette, filters, overscan)" },
 			{ "audio", "Audio", "Audio settings (filters, channels, sample rate)" },
 			{ "input", "Input", "Input controller settings" },
-			{ "enhancements", "Enhancements", "Enhancement options (HD packs, sprite limit)" },
+			{ "enhancements", "Enhancements", "Enhancement options (sprite limit, layers)" },
 			{ NULL, NULL, NULL }
 		};
 
@@ -826,10 +866,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenSnesOverclockType, "System - SNES Overclock Type", "SNES Overclock Type", "When to apply overclock. If a game breaks, try After NMI or a lower overclock.", NULL, "system",
 				{{ "Before NMI (Recommended)", "Before NMI" }, { "After NMI", "After NMI" }, { NULL, NULL }},
 				"Before NMI (Recommended)" },
-			{ MesenFdsAutoSelectDisk, "System - FDS Auto Insert Disk (restart required)", "FDS Auto Insert", "Automatically insert disks on FDS games", NULL, "system",
-				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
-				"disabled" },
-			{ MesenFdsFastForwardLoad, "System - FDS Fast Forward On Load (restart required)", "FDS Fast Forward", "Fast forward while FDS is loading", NULL, "system",
+			{ MesenFdsAutoSelectDisk, "System - FDS Auto Insert Disk", "FDS Auto Insert", "Automatically insert disks on FDS games", NULL, "system",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
 			{ MesenAllowInvalidInput, "System - Allow Invalid Input", "Allow Invalid Input", "Allow invalid input combinations", NULL, "system",
@@ -939,9 +976,6 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenSnesForceFixedResolution, "Video - SNES Force Fixed Resolution", "Force Fixed Resolution", "Force a fixed SNES resolution", NULL, "video",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
-			{ MesenSnesDisableFrameSkipping, "System - SNES Disable Frame Skipping", "Disable Frame Skipping", "Disable SNES frame skipping", NULL, "system",
-				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
-				"disabled" },
 			{ MesenSnesEnableStrictBoardMappings, "System - SNES Strict Board Mappings (restart required)", "Strict Board Mappings", "Use strict SNES board mappings", NULL, "system",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
@@ -1000,9 +1034,6 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenGbaHideBgLayer4, "Enhancements - GBA Hide BG Layer 4", "Hide BG Layer 4", "Hide GBA background layer 4", NULL, "enhancements",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
-			{ MesenGbaDisableFrameSkipping, "System - GBA Disable Frame Skipping", "Disable Frame Skipping", "Disable GBA frame skipping", NULL, "system",
-				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
-				"disabled" },
 			{ MesenGbaSaveType, "System - GBA Save Type (restart required)", "Save Type", "Select the GBA save type", NULL, "system",
 				{{ "Auto Detect", "Auto Detect" }, { "None", "None" }, { "SRAM", "SRAM" }, { "EEPROM 512", "EEPROM 512" }, { "EEPROM 8192", "EEPROM 8192" }, { "Flash 64", "Flash 64" }, { "Flash 128", "Flash 128" }, { NULL, NULL }},
 				"Auto Detect" },
@@ -1032,9 +1063,6 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenPceRemoveSpriteLimit, "Enhancements - PCE Remove Sprite Limit", "Remove Sprite Limit", "Remove the PCE sprite limit", NULL, "enhancements",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
-			{ MesenPceDisableFrameSkipping, "System - PCE Disable Frame Skipping", "Disable Frame Skipping", "Disable PCE frame skipping", NULL, "system",
-				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
-				"disabled" },
 			{ MesenPceForceFixedResolution, "Video - PCE Force Fixed Resolution", "Force Fixed Resolution", "Force a fixed pixel resolution", NULL, "video",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
@@ -1043,7 +1071,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 				"enabled" },
 
 			// SMS options
-			{ MesenSmsUseSgPalette, "Video - SMS Use SG Palette", "Use SG Palette", "Use the Sega Game Gear palette", NULL, "video",
+			{ MesenSmsUseSgPalette, "Video - SMS Use SG Palette", "Use SG Palette", "Use the original SG-1000 palette", NULL, "video",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
 			{ MesenSmsGameGearBlendFrames, "Video - SMS GG Blend Frames", "GG Blend Frames", "Blend frames on the Game Gear display", NULL, "video",
@@ -1066,9 +1094,6 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 			{ MesenWsModel, "System - WS Model (restart required)", "Model", "Select the WonderSwan model", NULL, "system",
 				{{ "Auto", "Auto" }, { "Monochrome", "Monochrome" }, { "Color", "Color" }, { "SwanCrystal", "SwanCrystal" }, { "PocketChallenge", "PocketChallenge" }, { NULL, NULL }},
 				"Auto" },
-			{ MesenWsAutoRotate, "Video - WS Auto Rotate", "Auto Rotate", "Rotate the WonderSwan display automatically", NULL, "video",
-				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
-				"disabled" },
 			{ MesenWsBlendFrames, "Video - WS Blend Frames", "Blend Frames", "Blend WonderSwan frames", NULL, "video",
 				{{ "disabled", "Off" }, { "enabled", "On" }, { NULL, NULL }},
 				"disabled" },
@@ -1511,9 +1536,6 @@ void libretro_probe_inputs(const char* tag)
 		if(readVariable(MesenFdsAutoSelectDisk, var)) {
 			nesCfg.FdsAutoInsertDisk = (string(var.value) == "enabled");
 		}
-		if(readVariable(MesenFdsFastForwardLoad, var)) {
-			nesCfg.FdsFastForwardOnLoad = (string(var.value) == "enabled");
-		}
 
 		// ===== VIDEO SETTINGS =====
 
@@ -1571,9 +1593,6 @@ void libretro_probe_inputs(const char* tag)
 		if(readVariable(MesenSnesForceFixedResolution, var)) {
 			snesCfg.ForceFixedResolution = (string(var.value) == "enabled");
 		}
-		if(readVariable(MesenSnesDisableFrameSkipping, var)) {
-			snesCfg.DisableFrameSkipping = (string(var.value) == "enabled");
-		}
 		if(readVariable(MesenSnesEnableStrictBoardMappings, var)) {
 			snesCfg.EnableStrictBoardMappings = (string(var.value) == "enabled");
 		}
@@ -1613,9 +1632,6 @@ void libretro_probe_inputs(const char* tag)
 				hidden = true;
 			}
 		}
-		if(readVariable(MesenGbaDisableFrameSkipping, var)) {
-			gbaCfg.DisableFrameSkipping = (string(var.value) == "enabled");
-		}
 		if(readVariable(MesenGbaSaveType, var)) {
 			string value = string(var.value);
 			if(value == "None") gbaCfg.SaveType = GbaSaveType::None;
@@ -1650,7 +1666,6 @@ void libretro_probe_inputs(const char* tag)
 		if(readVariable(MesenPceDisableBackground, var)) pceCfg.DisableBackground = (string(var.value) == "enabled");
 		if(readVariable(MesenPceDisableBackgroundVdc2, var)) pceCfg.DisableBackgroundVdc2 = (string(var.value) == "enabled");
 		if(readVariable(MesenPceRemoveSpriteLimit, var)) pceCfg.RemoveSpriteLimit = (string(var.value) == "enabled");
-		if(readVariable(MesenPceDisableFrameSkipping, var)) pceCfg.DisableFrameSkipping = (string(var.value) == "enabled");
 		if(readVariable(MesenPceForceFixedResolution, var)) pceCfg.ForceFixedResolution = (string(var.value) == "enabled");
 		if(readVariable(MesenPceUseHuc6280Audio, var)) pceCfg.UseHuC6280aAudio = (string(var.value) == "enabled");
 
@@ -1669,7 +1684,6 @@ void libretro_probe_inputs(const char* tag)
 			else if(value == "PocketChallenge") wsCfg.Model = WsModel::PocketChallenge;
 			else wsCfg.Model = WsModel::Auto;
 		}
-		if(readVariable(MesenWsAutoRotate, var)) wsCfg.AutoRotate = (string(var.value) == "enabled");
 		if(readVariable(MesenWsBlendFrames, var)) wsCfg.BlendFrames = (string(var.value) == "enabled");
 		if(readVariable(MesenWsLcdAdjustColors, var)) wsCfg.LcdAdjustColors = (string(var.value) == "enabled");
 		if(readVariable(MesenWsLcdShowIcons, var)) wsCfg.LcdShowIcons = (string(var.value) == "enabled");
