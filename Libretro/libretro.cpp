@@ -375,6 +375,8 @@ static constexpr const char* MesenRandomizeMapperPowerOnState = "mesen_randomize
 static constexpr const char* MesenRandomizeCpuPpuAlignment = "mesen_randomize_cpu_ppu_alignment";
 static constexpr const char* MesenOverclock = "mesen_overclock";
 static constexpr const char* MesenOverclockType = "mesen_overclock_type";
+static constexpr const char* MesenSnesOverclock = "mesen_snes_overclock";
+static constexpr const char* MesenSnesOverclockType = "mesen_snes_overclock_type";
 //NES keeps the original keys so existing settings still apply
 static constexpr const char* MesenOverscanLeft = "mesen_overscan_left";
 static constexpr const char* MesenOverscanRight = "mesen_overscan_right";
@@ -539,7 +541,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 		if(consoleType == ConsoleType::Snes) {
 			return matches(MesenAudioSampleRate) || matches(MesenControllerTurboSpeed) || matches(MesenSnesOverscanLeft) ||
 				matches(MesenSnesOverscanRight) || matches(MesenSnesOverscanTop) || matches(MesenSnesOverscanBottom) || matches(MesenSnesColorCorrection) ||
-				matches(MesenGameboyModel) ||
+				matches(MesenGameboyModel) || matches(MesenSnesOverclock) || matches(MesenSnesOverclockType) ||
 				matches(MesenSnesHighResBlendMode) || matches(MesenSnesDeinterlaceMode) || matches(MesenSnesHideBgLayer1) ||
 				matches(MesenSnesHideBgLayer2) || matches(MesenSnesHideBgLayer3) || matches(MesenSnesHideBgLayer4) ||
 				matches(MesenSnesHideSprites) || matches(MesenSnesRemoveSpriteLimit) ||
@@ -596,6 +598,7 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 
 		static const char* keys[] = {
 			MesenRegion, MesenRamState, MesenSortSavesBySystem, MesenOverclock, MesenOverclockType,
+			MesenSnesOverclock, MesenSnesOverclockType,
 			MesenFdsAutoSelectDisk, MesenFdsFastForwardLoad,
 			MesenAllowInvalidInput, MesenRandomizeMapperPowerOnState, MesenRandomizeCpuPpuAlignment,
 			MesenPalette, MesenNtscFilter, MesenOverscanLeft, MesenOverscanRight,
@@ -816,6 +819,12 @@ uint32_t wavebeamPalette[0x40] { 0xFF6B6B6B, 0xFF001B88, 0xFF21009A, 0xFF40008C,
 				{{ "None", "None" }, { "Low", "Low" }, { "Medium", "Medium" }, { "High", "High" }, { "Very High", "Very High" }, { NULL, NULL }},
 				"None" },
 			{ MesenOverclockType, "System - Overclock Type", "Overclock Type", "When to apply overclock", NULL, "system",
+				{{ "Before NMI (Recommended)", "Before NMI" }, { "After NMI", "After NMI" }, { NULL, NULL }},
+				"Before NMI (Recommended)" },
+			{ MesenSnesOverclock, "System - SNES Overclock", "SNES Overclock", "Overclock the SNES CPU to reduce slowdown. Can cause issues in some games. Has no effect on Super Game Boy games.", NULL, "system",
+				{{ "None", "None" }, { "Low", "Low" }, { "Medium", "Medium" }, { "High", "High" }, { "Very High", "Very High" }, { NULL, NULL }},
+				"None" },
+			{ MesenSnesOverclockType, "System - SNES Overclock Type", "SNES Overclock Type", "When to apply overclock. If a game breaks, try After NMI or a lower overclock.", NULL, "system",
 				{{ "Before NMI (Recommended)", "Before NMI" }, { "After NMI", "After NMI" }, { NULL, NULL }},
 				"Before NMI (Recommended)" },
 			{ MesenFdsAutoSelectDisk, "System - FDS Auto Insert Disk (restart required)", "FDS Auto Insert", "Automatically insert disks on FDS games", NULL, "system",
@@ -1323,6 +1332,28 @@ void libretro_probe_inputs(const char* tag)
 		return overscan;
 	}
 
+	void readOverclock(const char* overclock, const char* type, uint32_t& beforeNmi, uint32_t& afterNmi)
+	{
+		struct retro_variable var = { };
+		uint32_t lineCount = 0;
+		if(readVariable(overclock, var)) {
+			string value = string(var.value);
+			if(value == "Low") {
+				lineCount = 100;
+			} else if(value == "Medium") {
+				lineCount = 250;
+			} else if(value == "High") {
+				lineCount = 500;
+			} else if(value == "Very High") {
+				lineCount = 1000;
+			}
+		}
+
+		bool useAfterNmi = readVariable(type, var) && string(var.value) == "After NMI";
+		beforeNmi = useAfterNmi ? 0 : lineCount;
+		afterNmi = useAfterNmi ? lineCount : 0;
+	}
+
 	void set_flag(const char* flagName, uint64_t flagValue)
 	{
 		struct retro_variable var = {};
@@ -1474,34 +1505,8 @@ void libretro_probe_inputs(const char* tag)
 		}
 
 		// Overclock
-		int lineCountBefore = 0;
-		int lineCountAfter = 0;
-		bool beforeNmi = true;
-		if(readVariable(MesenOverclockType, var)) {
-			string value = string(var.value);
-			beforeNmi = (value != "After NMI");
-		}
-
-		if(readVariable(MesenOverclock, var)) {
-			string value = string(var.value);
-			int lineCount = 0;
-			if(value == "Low") {
-				lineCount = 100;
-			} else if(value == "Medium") {
-				lineCount = 250;
-			} else if(value == "High") {
-				lineCount = 500;
-			} else if(value == "Very High") {
-				lineCount = 1000;
-			}
-			if(beforeNmi) {
-				lineCountBefore = lineCount;
-			} else {
-				lineCountAfter = lineCount;
-			}
-		}
-		nesCfg.PpuExtraScanlinesBeforeNmi = lineCountBefore;
-		nesCfg.PpuExtraScanlinesAfterNmi = lineCountAfter;
+		readOverclock(MesenOverclock, MesenOverclockType, nesCfg.PpuExtraScanlinesBeforeNmi, nesCfg.PpuExtraScanlinesAfterNmi);
+		readOverclock(MesenSnesOverclock, MesenSnesOverclockType, snesCfg.PpuExtraScanlinesBeforeNmi, snesCfg.PpuExtraScanlinesAfterNmi);
 
 		// FDS options
 		if(readVariable(MesenFdsAutoSelectDisk, var)) {
