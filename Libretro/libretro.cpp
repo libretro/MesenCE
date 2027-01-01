@@ -1784,6 +1784,9 @@ void libretro_probe_inputs(const char* tag)
 
 		// ===== AUDIO SETTINGS =====
 		
+		// SNES SPC clock - same default as the UI (32040 Hz)
+		snesCfg.SpcClockSpeedAdjustment = 40;
+
 		// Fake Stereo
 		if(readVariable(MesenFakeStereo, var)) {
 			nesCfg.StereoFilter = (string(var.value) == "enabled") ? StereoFilterType::Delay : StereoFilterType::None;
