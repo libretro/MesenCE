@@ -7,6 +7,8 @@
 #include "../Core/Shared/Interfaces/IKeyManager.h"
 #include "../Core/Shared/KeyManager.h"
 #include "../Core/Shared/SystemActionManager.h"
+#include "../Core/Shared/Emulator.h"
+#include "../Core/Shared/NotificationManager.h"
 //#include "../Core/VsSystemActionManager.h"
 #include "../Core/Shared/Interfaces/IConsole.h"
 
@@ -57,6 +59,13 @@ private:
 			_wasPushed[button] = false;
 		}
 		return false;
+	}
+
+	void ExecuteShortcut(EmulatorShortcut shortcut)
+	{
+		ExecuteShortcutParams params = {};
+		params.Shortcut = shortcut;
+		_emuPtr->GetNotificationManager()->SendNotification(ConsoleNotificationType::ExecuteShortcut, &params);
 	}
 	
 public:
@@ -251,6 +260,12 @@ public:
             }
             if(_rawProbeFrames > 0 && port == 4) _rawProbeFrames--;
             if(port == 4) _dbgRefreshCount++;
+        }
+
+        // Only FDS games listen for these
+        if(_emuPtr) {
+            if(ProcessAction(RETRO_DEVICE_ID_JOYPAD_L)) ExecuteShortcut(EmulatorShortcut::FdsInsertNextDisk);
+            if(ProcessAction(RETRO_DEVICE_ID_JOYPAD_R)) ExecuteShortcut(EmulatorShortcut::FdsSwitchDiskSide);
         }
 
         // Read pointer (mouse) on port 0: X/Y and pressed
