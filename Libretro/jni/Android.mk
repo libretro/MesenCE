@@ -11,8 +11,9 @@ UTIL_DIR     := $(ROOT_DIR)/Utilities
 # Android build never goes stale when files are added or removed.
 SOURCES_CXX := $(LIBRETRO_DIR)/libretro.cpp \
                $(LIBRETRO_DIR)/VfsFile.cpp \
+               $(LIBRETRO_DIR)/AudioState.cpp \
                $(shell find $(CORE_DIR) -name '*.cpp') \
-               $(shell find $(UTIL_DIR) -name '*.cpp')
+               $(filter-out %/Audio/blip_buf.cpp,$(shell find $(UTIL_DIR) -name '*.cpp'))
 
 # unix.c/unixdgram.c/unixstream.c/serial.c are optional luasocket modules the
 # core never registers (and they don't build everywhere) - skip them
