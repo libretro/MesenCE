@@ -18,6 +18,7 @@
 	namespace fs = std::experimental::filesystem;
 	#define HAS_STD_FILESYSTEM 1
 #endif
+#include "AudioState.h"
 #include "LibretroKeyManager.h"
 #include "LibretroMessageManager.h"
 #include "libretro.h"
@@ -1783,6 +1784,9 @@ void libretro_probe_inputs(const char* tag)
 
 		// ===== AUDIO SETTINGS =====
 		
+		// SNES SPC clock - same default as the UI (32040 Hz)
+		snesCfg.SpcClockSpeedAdjustment = 40;
+
 		// Fake Stereo
 		if(readVariable(MesenFakeStereo, var)) {
 			nesCfg.StereoFilter = (string(var.value) == "enabled") ? StereoFilterType::Delay : StereoFilterType::None;
@@ -2147,6 +2151,7 @@ void libretro_probe_inputs(const char* tag)
 		try {
 			std::stringstream ss;
 			_emu->Serialize(ss, true, 1);
+			SaveAudioState(_emu.get(), ss);
 			std::string out = ss.str();
 			if(out.size() > size) {
 				logMessage(RETRO_LOG_ERROR, "retro_serialize: serialized state exceeds the frontend buffer.\n");
@@ -2167,6 +2172,7 @@ void libretro_probe_inputs(const char* tag)
 			std::stringstream ss(in);
 			auto res = _emu->Deserialize(ss, SaveStateManager::FileFormatVersion, true);
 			if(res == DeserializeResult::Success) {
+				LoadAudioState(_emu.get(), ss);
 				_videoFilter.reset();
 			}
 			return (res == DeserializeResult::Success);
@@ -2873,6 +2879,7 @@ void libretro_probe_inputs(const char* tag)
 			// Compute a safe save state size to report to the frontend
 			std::stringstream ss;
 			_emu->Serialize(ss, true, 0);
+			SaveAudioState(_emu.get(), ss);
 			_saveStateSize = ((ss.str().size() + 0x400) & ~0x3FF);
 
 			// Update memory maps (still a stubbed implementation for now)

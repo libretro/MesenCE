@@ -175,13 +175,14 @@ endif
 CXXFLAGS = -fPIC -Wall --std=c++17 $(MESENFLAGS) -I $(realpath ./) -I $(realpath ./Core) -I $(realpath ./Utilities)
 CFLAGS = -fPIC -Wall $(MESENFLAGS)
 
-LIBRETROSRC := Libretro/libretro.cpp Libretro/VfsFile.cpp
+LIBRETROSRC := Libretro/libretro.cpp Libretro/VfsFile.cpp Libretro/AudioState.cpp
 LIBRETROOBJ := $(LIBRETROSRC:.cpp=.o)
 
 CORESRC := $(shell find Core -name '*.cpp')
 COREOBJ := $(CORESRC:.cpp=.o)
 
-UTILSRC := $(shell find Utilities -name '*.cpp' -o -name '*.c')
+#Libretro/AudioState.cpp includes blip_buf.cpp
+UTILSRC := $(filter-out Utilities/Audio/blip_buf.cpp,$(shell find Utilities -name '*.cpp' -o -name '*.c'))
 UTILOBJ := $(addsuffix .o,$(basename $(UTILSRC)))
 
 SEVENZIPSRC := $(shell find SevenZip -name '*.c')
